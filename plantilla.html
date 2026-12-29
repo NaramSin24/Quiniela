@@ -1,0 +1,61 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>Quiniela estadística</title>
+<style>
+:root{--bg:#f5f6f4;--card:#fff;--tx:#17201a;--mu:#657068;--li:#dde2dd;--ac:#0b7a43;--on:#fff;--warn:#a15c00}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1210;--card:#171d19;--tx:#e8eee9;--mu:#93a098;--li:#2a332d;--ac:#35c579;--on:#06210f;--warn:#e9a84a}}
+:root[data-theme="dark"]{--bg:#0e1210;--card:#171d19;--tx:#e8eee9;--mu:#93a098;--li:#2a332d;--ac:#35c579;--on:#06210f;--warn:#e9a84a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:16px 16px 40px}
+main{max-width:620px;margin:auto}h1{font-size:22px;margin:0}small,.mu{color:var(--mu)}
+.c{background:var(--card);border:1px solid var(--li);border-radius:12px;padding:12px;margin:10px 0}
+.r{display:flex;gap:6px;align-items:center;margin-top:6px}.r>*{flex:1;min-width:0}
+select,input,button{font:inherit;font-size:16px;color:var(--tx);background:var(--bg);border:1px solid var(--li);border-radius:8px;padding:8px}
+input{text-align:center;width:100%}.r span.l{flex:0 0 58px;font-size:13px;color:var(--mu)}
+.s{text-align:center;border:1px solid var(--li);border-radius:8px;padding:6px;font-variant-numeric:tabular-nums}
+.s.on{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
+.w{color:var(--warn);font-size:13px;margin-top:6px}summary{color:var(--mu);font-size:14px;margin-top:8px}
+#res b{font-size:20px}
+</style></head><body><main>
+<h1>Quiniela estadística</h1><small id="info"></small>
+<div class="c"><div class="r"><span class="l">Gasto máx.</span><input id="bud" type="number" inputmode="decimal" step="0.75" min="1.5" value="6"><span class="l">euros</span></div></div>
+<div id="res" class="c"></div><div id="list"></div>
+<div class="c"><b>Pleno al 15</b><div id="pl"></div></div>
+<button id="clr">Borrar jornada</button>
+<p class="mu">Cuándo fiarse: con cuotas, el pronóstico sale de ellas. Sin cuotas, sale del modelo propio (goles, tiros a puerta, córners, forma, descanso y Elo). En 12.148 partidos desde 2012: cuotas 50,3 % de aciertos, modelo propio 49,1 %, poner siempre 1 45,5 %. Lo normal es perder dinero.</p>
+</main><script>
+const D=__DATA__,K='quiniela1';let J;
+try{J=JSON.parse(localStorage.getItem(K))}catch(e){}
+J=J||{b:6,m:Array.from({length:15},()=>({h:'',a:'',o:['','',''],l:['','','']}))};
+const $=id=>document.getElementById(id),S=['1','X','2'],pc=x=>Math.round(x*100)+'%';
+const num=v=>parseFloat(String(v).replace(',','.'));
+function probs(x){const o=x.o.map(num);if(o.every(v=>v>1)){const q=o.map(v=>1/v),t=q[0]+q[1]+q[2];return{p:q.map(v=>v/t),f:'cuotas'}}
+ const d=D.p[x.h+'|'+x.a];return d?{p:d.slice(0,3),f:'modelo'}:null}
+const opts=v=>'<option value="">Elegir…</option>'+[1,2].map(d=>`<optgroup label="${d==1?'Primera':'Segunda'}">`+D.equipos.filter(e=>e[1]==d).map(e=>`<option ${e[0]==v?'selected':''}>${e[0]}</option>`).join('')+'</optgroup>').join('')+(v&&!D.equipos.some(e=>e[0]==v)?`<option selected>${v}</option>`:'');
+const inp=(i,k,ph)=>[0,1,2].map(n=>`<input inputmode="decimal" data-i="${i}" data-k="${k}" data-n="${n}" value="${J.m[i][k][n]}" placeholder="${ph} ${S[n]}">`).join('');
+function card(i){const x=J.m[i];return `<div class="${i<14?'c':''}"><b>${i<14?i+1:''}</b><div class="r"><select data-i="${i}" data-t="h">${opts(x.h)}</select><select data-i="${i}" data-t="a">${opts(x.a)}</select></div>${i<14?`<div class="r" id="o${i}"></div><div id="w${i}" class="w"></div><details ${x.o.join('')||x.l.join('')?'open':''}><summary>Cuotas y % apostado (opcional)</summary><div class="r"><span class="l">Cuotas</span>${inp(i,'o','c.')}</div><div class="r"><span class="l">% gente</span>${inp(i,'l','%')}</div></details>`:''}</div>`}
+function draw(){$('list').innerHTML=J.m.slice(0,14).map((_,i)=>card(i)).join('');$('pl').innerHTML=card(14)+'<div id="p15"></div>';calc()}
+function calc(){const P=J.m.slice(0,14).map(probs);
+ const max=Math.max(2,Math.floor(num($('bud').value||0)/0.75));
+ let st=new Map([['0,0',{v:0,d:0,t:0,s:[]}]]);
+ P.forEach(r=>{const nx=new Map(),ord=r?[0,1,2].sort((a,b)=>r.p[b]-r.p[a]):[];
+  for(const e of st.values())for(let n=1;n<=(r?3:1);n++){const d=e.d+(n==2),t=e.t+(n==3);if(2**d*3**t>max)continue;
+   const s=r?ord.slice(0,n):[],v=e.v+(r?Math.log(s.reduce((q,k)=>q+r.p[k],0)):0),key=d+','+t;
+   if(!nx.has(key)||v>nx.get(key).v)nx.set(key,{v,d,t,s:[...e.s,s]})}st=nx});
+ const best=[...st.values()].sort((a,b)=>b.v-a.v||2**a.d*3**a.t-2**b.d*3**b.t)[0],sel=best.s,cols=2**best.d*3**best.t;
+ P.forEach((r,i)=>{const o=$('o'+i),w=$('w'+i);if(!r){o.innerHTML='<span class="mu">Elige los equipos o mete las cuotas</span>';w.textContent='';return}
+  o.innerHTML=r.p.map((p,k)=>`<div class="s ${sel[i].includes(k)?'on':''}">${S[k]} · ${pc(p)}</div>`).join('');
+  const l=J.m[i].l.map(num);const v=S.filter((s,k)=>l[k]>0&&r.p[k]>=.2&&r.p[k]/(l[k]/100)>=1.3);
+  w.textContent=(r.f=='modelo'?'Según el modelo propio. ':'Según las cuotas. ')+(v.length?'Poco jugado para lo que vale: '+v.join(', '):'')});
+ const n=P.filter(Boolean).length;
+ if(n<14){$('res').innerHTML=`Faltan <b>${14-n}</b> partidos para calcular tu boleto.`}else{
+  let dp=[1];P.forEach((r,i)=>{const q=sel[i].reduce((s,k)=>s+r.p[k],0),nw=Array(dp.length+1).fill(0);dp.forEach((v,h)=>{nw[h]+=v*(1-q);nw[h+1]+=v*q});dp=nw});
+  const c=Math.max(2,cols),d=sel.filter(s=>s.length==2).length,t=sel.filter(s=>s.length==3).length;
+  const uno=x=>x>0?'1 de cada '+Math.round(1/x).toLocaleString('es-ES'):'—';
+  $('res').innerHTML=`<b>${(c*.75).toFixed(2).replace('.',',')} €</b> · ${d} dobles, ${t} triples${cols<2?' · 2 columnas mínimo':''}<br><span class="mu">Acertar los 14: ${uno(dp[14])}<br>10 o más: ${uno(dp.slice(10).reduce((a,b)=>a+b,0))}</span>`}
+ const x=J.m[14],e=D.p[x.h+'|'+x.a],G=['0','1','2','M'];
+ $('p15').innerHTML=e?[[x.h,3],[x.a,7]].map(([t,s])=>{const a=e.slice(s,s+4),b=a.indexOf(Math.max(...a));return `<div class="r"><span class="l">${t}</span>${a.map((p,k)=>`<div class="s ${k==b?'on':''}">${G[k]} · ${pc(p)}</div>`).join('')}</div>`}).join(''):''}
+const save=()=>{J.b=$('bud').value;try{localStorage.setItem(K,JSON.stringify(J))}catch(e){}};
+document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(d.k){J.m[d.i][d.k][d.n]=t.value;calc()}else if(t.id=='bud')calc();save()});
+document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;if(!d.t)return;const x=J.m[d.i];x[d.t]=t.value;const c=D.cuotas[x.h+'|'+x.a];x.o=c?c.map(String):['','',''];x.l=['','',''];save();draw()});
+$('clr').onclick=()=>{J.m.forEach(x=>Object.assign(x,{h:'',a:'',o:['','',''],l:['','','']}));save();draw()};
+$('bud').value=J.b;$('info').textContent=`Datos hasta el ${D.ultimo.split('-').reverse().join('/')}`;draw();
+</script></body></html>
