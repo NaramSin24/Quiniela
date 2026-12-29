@@ -99,7 +99,7 @@ try:
         if all(pd.notna(v) for v in o):fx[r['HomeTeam']+'|'+r['AwayTeam']]=o
 except Exception as e:print('sin cuotas:',e)
 data={'ultimo':str(D.date.max().date()),'equipos':allt,'p':P,'cuotas':fx}
-tpl=open('plantilla.html',encoding='utf-8').read();js=json.dumps(data,separators=(',',':'),sort_keys=True)
+tpl=open('plantilla.html',encoding='utf-8').read().replace('/*APUESTAS*/',open('apuestas.js',encoding='utf-8').read()).replace('__RED__',open('reducidas.json').read());js=json.dumps(data,separators=(',',':'),sort_keys=True)
 ver=hashlib.sha256((tpl+js).encode()).hexdigest()[:12]
 html=tpl.replace('__DATA__',js).replace('__VER__',ver)
 json.dump({'v':ver},open('version.json','w'))
