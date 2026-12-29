@@ -16,7 +16,29 @@ input{text-align:center;width:100%}.r span.l{flex:0 0 58px;font-size:13px;color:
 [hidden]{display:none!important}
 .w{color:var(--warn);font-size:13px;margin-top:6px}summary{color:var(--mu);font-size:14px;margin-top:8px}
 #res b{font-size:20px}
-</style></head><body><main>
+body{--bg:#f6ead9;--card:#fffaf2;--tx:#3c1418;--mu:#94575a;--li:#d9777f;--ac:#b4182d;--on:#fff;--warn:#8a4b00;background:#f6ead9;font-family:'Archivo',system-ui,sans-serif;color:#3c1418;color-scheme:light}
+h1{font-family:'Archivo',sans-serif;font-weight:900;text-transform:uppercase;color:#b4182d;text-align:center;border-block:3px double #b4182d;padding:6px 0;margin-bottom:6px}
+.c{border-radius:0}:is(select,input,button){border-radius:2px}
+#list::before{content:'N.º   PARTIDO';display:flex;white-space:pre;background:#b4182d;color:#fff;font-weight:700;font-size:12px;letter-spacing:.08em;padding:6px 8px;margin-top:10px}
+#list>.c{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:6px;margin:0;padding:6px;border-width:0 1.5px 1px}
+#list>.c:nth-child(even){background:#fbe3df}
+#list>.c>b{grid-area:1/1;align-self:center;text-align:center;color:#b4182d}
+#list>.c>.r:not([id]){grid-area:1/2;flex-direction:column;gap:2px;align-items:stretch;margin:0}
+#list select{width:100%;border:0;background:transparent;padding:2px 0;font-weight:700;text-transform:uppercase;font-size:16px}
+#list>.c>[id^=o]{grid-area:1/3;margin:0;gap:4px;align-self:center}
+#list>.c>[id^=o]>.mu{font-size:11px;width:120px}
+#list>.c>.w{grid-area:2/2/auto/4;font-size:11px;margin:2px 0 0}
+#list>.c>details{grid-area:3/1/auto/4}#list summary{font-size:12px;margin-top:4px}
+.s{display:flex;flex-direction:column;align-items:center;padding:0;border:0;border-radius:0;background:none;color:#b4182d;flex:0 0 38px}
+.s i{font-style:normal;font-weight:700;width:36px;height:36px;border:1.5px solid #b4182d;background:#fffaf2;display:grid;place-items:center;position:relative}
+.s span{font-size:11px;color:#94575a}
+.s.on{background:none;color:#b4182d}
+.s.on i{background:#ffd23f;color:#7a0c1c;border-width:2px;box-shadow:0 0 0 2px #fff3c4,0 0 12px 4px #ffbe0bb3}
+.s.on span{font-weight:700;color:#3c1418}
+#pl .r{justify-content:flex-end}#pl .r span.l{flex:1;font-weight:700;color:#3c1418}
+#pl>div>.r:first-of-type{justify-content:stretch}
+.s i{font-style:normal}
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;900&display=swap"></head><body><main>
 <h1>Quiniela estadística</h1><small id="info"></small>
 <div class="c"><div class="r"><span class="l">Gasto máx.</span><input id="bud" type="number" inputmode="decimal" step="0.75" min="1.5" value="6"><span class="l">euros</span></div></div>
 <div class="r"><button id="upd">↻ Actualizar datos</button><button id="key" style="flex:0 0 auto" aria-label="Clave de GitHub">⚙︎</button></div>
@@ -41,7 +63,7 @@ const inp=(i,k,ph)=>[0,1,2].map(n=>`<input inputmode="decimal" data-i="${i}" dat
 function card(i){const x=J.m[i];return `<div class="${i<14?'c':''}"><b>${i<14?i+1:''}</b><div class="r"><select data-i="${i}" data-t="h">${opts(x.h)}</select><select data-i="${i}" data-t="a">${opts(x.a)}</select></div>${i<14?`<div class="r" id="o${i}"></div><div id="w${i}" class="w"></div><details ${x.o.join('')||x.l.join('')?'open':''}><summary>Cuotas y % apostado (opcional)</summary><div class="r"><span class="l">Cuotas</span>${inp(i,'o','c.')}</div><div class="r"><span class="l">% gente</span>${inp(i,'l','%')}</div></details>`:''}</div>`}
 function draw(){$('list').innerHTML=J.m.slice(0,14).map((_,i)=>card(i)).join('');$('pl').innerHTML=card(14)+'<div id="p15"></div>';calc()}
 function calc(){const P=J.m.slice(0,14).map(probs);
- const max=Math.max(2,Math.floor(num($('bud').value||0)/0.75));
+ const max=Math.max(2,Math.min(31104,Math.floor(num($('bud').value||0)/0.75)));
  let st=new Map([['0,0',{v:0,d:0,t:0,s:[]}]]);
  P.forEach(r=>{const nx=new Map(),ord=r?[0,1,2].sort((a,b)=>r.p[b]-r.p[a]):[];
   for(const e of st.values())for(let n=1;n<=(r?3:1);n++){const d=e.d+(n==2),t=e.t+(n==3);if(2**d*3**t>max)continue;
@@ -49,7 +71,7 @@ function calc(){const P=J.m.slice(0,14).map(probs);
    if(!nx.has(key)||v>nx.get(key).v)nx.set(key,{v,d,t,s:[...e.s,s]})}st=nx});
  const best=[...st.values()].sort((a,b)=>b.v-a.v||2**a.d*3**a.t-2**b.d*3**b.t)[0],sel=best.s,cols=2**best.d*3**best.t;
  P.forEach((r,i)=>{const o=$('o'+i),w=$('w'+i);if(!r){o.innerHTML='<span class="mu">Elige los equipos o mete las cuotas</span>';w.textContent='';return}
-  o.innerHTML=r.p.map((p,k)=>`<div class="s ${sel[i].includes(k)?'on':''}">${S[k]} · ${pc(p)}</div>`).join('');
+  o.innerHTML=r.p.map((p,k)=>`<div class="s ${sel[i].includes(k)?'on':''}"><i>${S[k]}</i><span>${pc(p)}</span></div>`).join('');
   const l=J.m[i].l.map(num);const v=S.filter((s,k)=>l[k]>0&&r.p[k]>=.2&&r.p[k]/(l[k]/100)>=1.3);
   w.textContent=(r.f=='modelo'?'Según el modelo propio. ':'Según las cuotas. ')+(v.length?'Poco jugado para lo que vale: '+v.join(', '):'')});
  const n=P.filter(Boolean).length;
@@ -59,7 +81,7 @@ function calc(){const P=J.m.slice(0,14).map(probs);
   const uno=x=>x>0?'1 de cada '+Math.round(1/x).toLocaleString('es-ES'):'—';
   $('res').innerHTML=`<b>${(c*.75).toFixed(2).replace('.',',')} €</b> · ${d} dobles, ${t} triples${cols<2?' · 2 columnas mínimo':''}<br><span class="mu">Acertar los 14: ${uno(dp[14])}<br>10 o más: ${uno(dp.slice(10).reduce((a,b)=>a+b,0))}</span>`}
  const x=J.m[14],e=D.p[x.h+'|'+x.a],G=['0','1','2','M'];
- $('p15').innerHTML=e?[[x.h,3],[x.a,7]].map(([t,s])=>{const a=e.slice(s,s+4),b=a.indexOf(Math.max(...a));return `<div class="r"><span class="l">${t}</span>${a.map((p,k)=>`<div class="s ${k==b?'on':''}">${G[k]} · ${pc(p)}</div>`).join('')}</div>`}).join(''):''}
+ $('p15').innerHTML=e?[[x.h,3],[x.a,7]].map(([t,s])=>{const a=e.slice(s,s+4),b=a.indexOf(Math.max(...a));return `<div class="r"><span class="l">${t}</span>${a.map((p,k)=>`<div class="s ${k==b?'on':''}"><i>${G[k]}</i><span>${pc(p)}</span></div>`).join('')}</div>`}).join(''):''}
 const save=()=>{J.b=$('bud').value;try{localStorage.setItem(K,JSON.stringify(J))}catch(e){}};
 document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(d.k){J.m[d.i][d.k][d.n]=t.value;calc()}else if(t.id=='bud')calc();save()});
 document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;if(!d.t)return;const x=J.m[d.i];x[d.t]=t.value;const c=D.cuotas[x.h+'|'+x.a];x.o=c?c.map(String):['','',''];x.l=['','',''];save();draw()});
