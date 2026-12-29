@@ -51,8 +51,8 @@ body .op[aria-pressed=true]{border:2.5px solid #b4182d;background:#ffe9a3}
 <div class="r"><a href="https://github.com/settings/personal-access-tokens/new">Crear clave</a><a href="https://github.com/NaramSin24/Quiniela/actions/workflows/actualizar.yml">Actualizar desde GitHub</a></div></div>
 <div id="res" class="c"></div><div id="list"></div>
 <div class="c"><b>Pleno al 15</b><div id="pl"></div></div>
-<button id="clr">Borrar jornada</button>
-<p class="mu">Cuándo fiarse: con cuotas, el pronóstico sale de ellas. Sin cuotas, sale del modelo propio (goles, tiros a puerta, córners, forma, descanso y Elo). En 12.148 partidos desde 2012: cuotas 50,3 % de aciertos, modelo propio 49,1 %, poner siempre 1 45,5 %. Lo normal es perder dinero.</p>
+<div class="r"><button id="of">Volver a la jornada oficial</button><button id="clr">Borrar jornada</button></div>
+<p class="mu">Cuándo fiarse: con cuotas, el pronóstico sale de ellas. Sin cuotas, sale del modelo propio (goles, tiros a puerta, córners, forma, descanso y Elo). En 12.148 partidos desde 2012: cuotas 50,3 % de aciertos, modelo propio 49,1 %, poner siempre 1 45,5 %. Lo normal es perder dinero. Partidos y % jugado: <a href="https://www.quinielafutbol.info">quinielafutbol.info</a> (no oficial), coteja el boleto.</p>
 </main><button id="new" class="bar" hidden>Hay una actualización · Pulsa para cargarla</button><script>
 /*APUESTAS*/
 const D=__DATA__,K='quiniela1';let J;
@@ -61,7 +61,12 @@ J=J||{b:6,m:Array.from({length:15},()=>({h:'',a:'',o:['','',''],l:['','','']}))}
 const $=id=>document.getElementById(id),S=['1','X','2'],pc=x=>Math.round(x*100)+'%';
 const num=v=>parseFloat(String(v).replace(',','.'));
 function probs(x){const o=x.o.map(num);if(o.every(v=>v>1)){const q=o.map(v=>1/v),t=q[0]+q[1]+q[2];return{p:q.map(v=>v/t),f:'cuotas'}}
- const d=D.p[x.h+'|'+x.a];return d?{p:d.slice(0,3),f:'modelo'}:null}
+ const d=D.p[x.h+'|'+x.a];if(d)return{p:d.slice(0,3),f:'modelo'};
+ const g=x.l.map(num),s=g[0]+g[1]+g[2];return g.every(v=>v>=0)&&s>0?{p:g.map(v=>v/s),f:'gente'}:null}
+function cargar(forzar){const j=D.jornada;if(!j)return;
+ const nuevo=p=>({h:p.h,a:p.a,o:(D.cuotas[p.h+'|'+p.a]||['','','']).map(String),l:p.l?p.l.map(String):['','','']});
+ if(forzar||J.jn!==j.id){J.m=j.m.map(nuevo);J.jn=j.id}
+ else J.m.forEach((x,i)=>{const p=j.m[i];if(x.h!=p.h||x.a!=p.a)return;const n=nuevo(p);for(const k of['o','l'])if(!x['m'+k]&&n[k].join(''))x[k]=n[k]})}
 const opts=v=>'<option value="">Elegir…</option>'+[1,2].map(d=>`<optgroup label="${d==1?'Primera':'Segunda'}">`+D.equipos.filter(e=>e[1]==d).map(e=>`<option ${e[0]==v?'selected':''}>${e[0]}</option>`).join('')+'</optgroup>').join('')+(v&&!D.equipos.some(e=>e[0]==v)?`<option selected>${v}</option>`:'');
 const inp=(i,k,ph)=>[0,1,2].map(n=>`<input inputmode="decimal" data-i="${i}" data-k="${k}" data-n="${n}" value="${J.m[i][k][n]}" placeholder="${ph} ${S[n]}">`).join('');
 function card(i){const x=J.m[i];return `<div class="${i<14?'c':''}"><b>${i<14?i+1:''}</b><div class="r"><select data-i="${i}" data-t="h">${opts(x.h)}</select><select data-i="${i}" data-t="a">${opts(x.a)}</select></div>${i<14?`<div class="r" id="o${i}"></div><div id="w${i}" class="w"></div><details ${x.o.join('')||x.l.join('')?'open':''}><summary>Cuotas y % apostado (opcional)</summary><div class="r"><span class="l">Cuotas</span>${inp(i,'o','c.')}</div><div class="r"><span class="l">% gente</span>${inp(i,'l','%')}</div></details>`:''}</div>`}
@@ -69,8 +74,8 @@ function draw(){$('list').innerHTML=J.m.slice(0,14).map((_,i)=>card(i)).join('')
 const RED=__RED__;let elegida=null,OPC=null,reloj;
 function calc(){const P=J.m.slice(0,14).map(probs),n=P.filter(Boolean).length;
  P.forEach((r,i)=>{const o=$('o'+i),w=$('w'+i);if(!r){o.innerHTML='<span class="mu">Elige los equipos o mete las cuotas</span>';w.textContent='';return}
-  const l=J.m[i].l.map(num),v=S.filter((s,k)=>l[k]>0&&r.p[k]>=.2&&r.p[k]/(l[k]/100)>=1.3);
-  w.textContent=(r.f=='modelo'?'Según el modelo propio. ':'Según las cuotas. ')+(v.length?'Poco jugado para lo que vale: '+v.join(', '):'')});
+  const l=J.m[i].l.map(num),v=r.f=='gente'?[]:S.filter((s,k)=>l[k]>0&&r.p[k]>=.2&&r.p[k]/(l[k]/100)>=1.3);
+  w.textContent=({modelo:'Según el modelo propio. ',cuotas:'Según las cuotas. ',gente:'Sin datos: según lo que juega la gente. '})[r.f]+(v.length?'Poco jugado para lo que vale: '+v.join(', '):'')});
  pintar(P,P.map(r=>r?[r.p.indexOf(Math.max(...r.p))]:[]));
  clearTimeout(reloj);OPC=null;
  if(n<14){$('res').innerHTML=`Faltan <b>${14-n}</b> partidos para recomendarte una apuesta.`}
@@ -92,8 +97,8 @@ function resultado(){const l=OPC.lista,o=l.find(x=>x.id==elegida)||OPC.rec,P=OPC
  $('res').innerHTML=h;pintar(P.map(p=>({p})),o.marca)}
 $('res').addEventListener('click',ev=>{const b=ev.target.closest('.op');if(b&&OPC){elegida=b.dataset.op;resultado()}});
 const save=()=>{J.b=$('bud').value;try{localStorage.setItem(K,JSON.stringify(J))}catch(e){}};
-document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(d.k){J.m[d.i][d.k][d.n]=t.value;calc()}else if(t.id=='bud')calc();save()});
-document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;if(!d.t)return;const x=J.m[d.i];x[d.t]=t.value;const c=D.cuotas[x.h+'|'+x.a];x.o=c?c.map(String):['','',''];x.l=['','',''];save();draw()});
+document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(d.k){J.m[d.i][d.k][d.n]=t.value;J.m[d.i]['m'+d.k]=1;calc()}else if(t.id=='bud')calc();save()});
+document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;if(!d.t)return;const x=J.m[d.i];x[d.t]=t.value;const c=D.cuotas[x.h+'|'+x.a];x.o=c?c.map(String):['','',''];x.l=['','',''];delete x.mo;delete x.ml;save();draw()});
 $('clr').onclick=()=>{J.m.forEach(x=>Object.assign(x,{h:'',a:'',o:['','',''],l:['','','']}));save();draw()};
 const VER='__VER__',REPO='https://api.github.com/repos/NaramSin24/Quiniela/actions/',TK='quiniela_token';
 const tok=()=>{try{return localStorage.getItem(TK)||''}catch(e){return ''}},msg=t=>$('msg').textContent=t,wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -117,5 +122,8 @@ $('upd').onclick=async()=>{const b=$('upd');b.disabled=true;
   msg('Comprobando cambios…');for(let i=0;i<10;i++){if(await check()){msg('Lista.');return}await wait(8000)}
   msg('Terminada: no he visto datos nuevos todavía.')
  }catch(e){msg('Sin conexión. Inténtalo de nuevo.')}finally{b.disabled=false}};
-$('bud').value=J.b;$('info').textContent=`Datos hasta el ${D.ultimo.split('-').reverse().join('/')}`;draw();
+$('of').hidden=!D.jornada;$('of').onclick=()=>{cargar(true);save();draw()};
+$('bud').value=J.b;cargar();save();
+const dia=f=>f.split('-').reverse().join('/');
+$('info').textContent=(D.jornada?`Jornada ${D.jornada.n} · ${dia(D.jornada.fecha)} · `:'')+`Datos hasta el ${dia(D.ultimo)}`;draw();
 </script></body></html>

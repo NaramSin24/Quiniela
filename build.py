@@ -4,7 +4,7 @@ from sklearn.linear_model import LogisticRegression,PoissonRegressor
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import make_pipeline
-import io,urllib.request,warnings,datetime,hashlib
+import jornada,io,urllib.request,warnings,datetime,hashlib
 warnings.filterwarnings('ignore')
 def get(u):
     return urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=60).read()
@@ -91,14 +91,20 @@ for (h,a,d),l,m in zip(pairs,L,M2):
     T[0,0]*=1-l*m*rho;T[0,1]*=1+l*rho;T[1,0]*=1+m*rho;T[1,1]*=1-rho;T/=T.sum()
     bucket=lambda x:[float(poisson.pmf(0,x)),float(poisson.pmf(1,x)),float(poisson.pmf(2,x)),float(1-poisson.cdf(2,x))]
     P[h+'|'+a]=[round(float(v),3) for v in [np.tril(T,-1).sum(),np.trace(T),np.triu(T,1).sum(),*bucket(l),*bucket(m)]]
-fx={}
+fx={};todas={}
 try:
     f=pd.read_csv(io.BytesIO(get('https://football-data.co.uk/fixtures.csv')),encoding='utf-8-sig')
-    for r in f[f.Div.isin(['SP1','SP2'])].to_dict('records'):
+    for r in f.to_dict('records'):
         o=[r.get('Avg'+k) for k in 'HDA']
-        if all(pd.notna(v) for v in o):fx[r['HomeTeam']+'|'+r['AwayTeam']]=o
+        if all(pd.notna(v) for v in o):
+            todas[r['HomeTeam']+'|'+r['AwayTeam']]=o
+            if r['Div'] in ('SP1','SP2'):fx[r['HomeTeam']+'|'+r['AwayTeam']]=o
 except Exception as e:print('sin cuotas:',e)
-data={'ultimo':str(D.date.max().date()),'equipos':allt,'p':P,'cuotas':fx}
+jor=None
+try:
+    jor,extra=jornada.cargar(get,State,ms,[t for t,d in allt],P,todas);fx.update(extra)
+except Exception as e:print('sin jornada:',repr(e))
+data={'ultimo':str(D.date.max().date()),'equipos':allt,'p':P,'cuotas':fx,'jornada':jor}
 tpl=open('plantilla.html',encoding='utf-8').read().replace('/*APUESTAS*/',open('apuestas.js',encoding='utf-8').read()).replace('__RED__',open('reducidas.json').read());js=json.dumps(data,separators=(',',':'),sort_keys=True)
 ver=hashlib.sha256((tpl+js).encode()).hexdigest()[:12]
 html=tpl.replace('__DATA__',js).replace('__VER__',ver)
