@@ -12,16 +12,23 @@ select,input,button{font:inherit;font-size:16px;color:var(--tx);background:var(-
 input{text-align:center;width:100%}.r span.l{flex:0 0 58px;font-size:13px;color:var(--mu)}
 .s{text-align:center;border:1px solid var(--li);border-radius:8px;padding:6px;font-variant-numeric:tabular-nums}
 .s.on{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
+.bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--ac);color:var(--on);border:0;border-radius:12px;padding:14px;font-weight:700;z-index:9}
+[hidden]{display:none!important}
 .w{color:var(--warn);font-size:13px;margin-top:6px}summary{color:var(--mu);font-size:14px;margin-top:8px}
 #res b{font-size:20px}
 </style></head><body><main>
 <h1>Quiniela estadística</h1><small id="info"></small>
 <div class="c"><div class="r"><span class="l">Gasto máx.</span><input id="bud" type="number" inputmode="decimal" step="0.75" min="1.5" value="6"><span class="l">euros</span></div></div>
+<div class="r"><button id="upd">↻ Actualizar datos</button><button id="key" style="flex:0 0 auto" aria-label="Clave de GitHub">⚙︎</button></div>
+<div id="msg" class="mu" role="status"></div>
+<div id="cfg" class="c" hidden><b>Actualizar con un toque</b><p class="mu">Pega una clave de GitHub con permiso «Actions: read and write» solo para el repositorio Quiniela. Se guarda en este móvil.</p>
+<div class="r"><input id="tok" type="password" autocomplete="off" placeholder="github_pat_…"><button id="tsave" style="flex:0 0 auto">Guardar</button></div>
+<div class="r"><a href="https://github.com/settings/personal-access-tokens/new">Crear clave</a><a href="https://github.com/NaramSin24/Quiniela/actions/workflows/actualizar.yml">Actualizar desde GitHub</a></div></div>
 <div id="res" class="c"></div><div id="list"></div>
 <div class="c"><b>Pleno al 15</b><div id="pl"></div></div>
 <button id="clr">Borrar jornada</button>
 <p class="mu">Cuándo fiarse: con cuotas, el pronóstico sale de ellas. Sin cuotas, sale del modelo propio (goles, tiros a puerta, córners, forma, descanso y Elo). En 12.148 partidos desde 2012: cuotas 50,3 % de aciertos, modelo propio 49,1 %, poner siempre 1 45,5 %. Lo normal es perder dinero.</p>
-</main><script>
+</main><button id="new" class="bar" hidden>Hay una actualización · Pulsa para cargarla</button><script>
 const D=__DATA__,K='quiniela1';let J;
 try{J=JSON.parse(localStorage.getItem(K))}catch(e){}
 J=J||{b:6,m:Array.from({length:15},()=>({h:'',a:'',o:['','',''],l:['','','']}))};
@@ -57,5 +64,27 @@ const save=()=>{J.b=$('bud').value;try{localStorage.setItem(K,JSON.stringify(J))
 document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(d.k){J.m[d.i][d.k][d.n]=t.value;calc()}else if(t.id=='bud')calc();save()});
 document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;if(!d.t)return;const x=J.m[d.i];x[d.t]=t.value;const c=D.cuotas[x.h+'|'+x.a];x.o=c?c.map(String):['','',''];x.l=['','',''];save();draw()});
 $('clr').onclick=()=>{J.m.forEach(x=>Object.assign(x,{h:'',a:'',o:['','',''],l:['','','']}));save();draw()};
+const VER='__VER__',REPO='https://api.github.com/repos/NaramSin24/Quiniela/actions/',TK='quiniela_token';
+const tok=()=>{try{return localStorage.getItem(TK)||''}catch(e){return ''}},msg=t=>$('msg').textContent=t,wait=ms=>new Promise(r=>setTimeout(r,ms));
+let nueva='';
+async function check(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.json()).v;if(v&&v!==VER){nueva=v;$('new').hidden=false;return true}}catch(e){}return false}
+$('new').onclick=()=>{save();location.replace(location.pathname+'?v='+nueva)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});check();
+$('key').onclick=()=>{$('cfg').hidden=!$('cfg').hidden};
+$('tsave').onclick=()=>{const v=$('tok').value.trim();try{v?localStorage.setItem(TK,v):localStorage.removeItem(TK);msg(v?'Clave guardada.':'Clave borrada.')}catch(e){msg('No se pudo guardar la clave.')}$('tok').value='';$('cfg').hidden=true};
+$('upd').onclick=async()=>{const b=$('upd');b.disabled=true;
+ try{if(await check()){msg('Hay una versión nueva. Pulsa el botón de abajo.');return}
+  if(!tok()){$('cfg').hidden=false;msg('Para lanzar la actualización desde aquí hace falta la clave.');return}
+  const h={Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json'},t0=Date.now()-60000;
+  const r=await fetch(REPO+'workflows/actualizar.yml/dispatches',{method:'POST',headers:h,body:JSON.stringify({ref:'main'})});
+  if(!r.ok){msg('GitHub no ha aceptado la clave ('+r.status+'). Revísala en ⚙︎.');return}
+  msg('Actualizando. Tarda un par de minutos…');let run;
+  for(let i=0;i<40;i++){await wait(8000);const q=await fetch(REPO+'workflows/actualizar.yml/runs?event=workflow_dispatch&per_page=1',{headers:h,cache:'no-store'});if(!q.ok)continue;
+   const x=(await q.json()).workflow_runs[0];if(x&&Date.parse(x.created_at)>=t0&&x.status=='completed'){run=x;break}}
+  if(!run){msg('Está tardando. La app avisará cuando haya cambios.');return}
+  if(run.conclusion!='success'){msg('La actualización ha fallado en GitHub.');return}
+  msg('Comprobando cambios…');for(let i=0;i<10;i++){if(await check()){msg('Lista.');return}await wait(8000)}
+  msg('Terminada: no he visto datos nuevos todavía.')
+ }catch(e){msg('Sin conexión. Inténtalo de nuevo.')}finally{b.disabled=false}};
 $('bud').value=J.b;$('info').textContent=`Datos hasta el ${D.ultimo.split('-').reverse().join('/')}`;draw();
 </script></body></html>

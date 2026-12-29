@@ -4,7 +4,7 @@ from sklearn.linear_model import LogisticRegression,PoissonRegressor
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import make_pipeline
-import io,urllib.request,warnings,datetime
+import io,urllib.request,warnings,datetime,hashlib
 warnings.filterwarnings('ignore')
 def get(u):
     return urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=60).read()
@@ -80,7 +80,7 @@ def poisson_probs(tr,te):
 from scipy.stats import poisson
 tr=np.where(D.season!='0506')[0]
 ms=[make_pipeline(StandardScaler(),PoissonRegressor(alpha=.01,max_iter=500)).fit(X[tr],D[c].values[tr]) for c in ['FTHG','FTAG']]
-cur=D.season.max();now=pd.Timestamp.today().normalize()
+cur=D.season.max();now=D.date.max()+pd.Timedelta(days=7)
 teams={d:sorted(set(D[(D.season==cur)&(D['div']==d)].HomeTeam)|set(D[(D.season==cur)&(D['div']==d)].AwayTeam)) for d in (1,2)}
 allt=[(t,d) for d in (1,2) for t in teams[d]]
 pairs=[(h,a,max(dh,da)) for h,dh in allt for a,da in allt if h!=a]
@@ -98,7 +98,10 @@ try:
         o=[r.get('Avg'+k) for k in 'HDA']
         if all(pd.notna(v) for v in o):fx[r['HomeTeam']+'|'+r['AwayTeam']]=o
 except Exception as e:print('sin cuotas:',e)
-data={'fecha':str(datetime.date.today()),'ultimo':str(D.date.max().date()),'equipos':allt,'p':P,'cuotas':fx}
-html=open('plantilla.html',encoding='utf-8').read().replace('__DATA__',json.dumps(data,separators=(',',':')))
+data={'ultimo':str(D.date.max().date()),'equipos':allt,'p':P,'cuotas':fx}
+tpl=open('plantilla.html',encoding='utf-8').read();js=json.dumps(data,separators=(',',':'),sort_keys=True)
+ver=hashlib.sha256((tpl+js).encode()).hexdigest()[:12]
+html=tpl.replace('__DATA__',js).replace('__VER__',ver)
+json.dump({'v':ver},open('version.json','w'))
 open('index.html','w',encoding='utf-8').write(html)
 print('equipos',len(allt),'cuotas',len(fx),'ultimo',data['ultimo'])
