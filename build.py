@@ -56,8 +56,11 @@ class State:
             v=getattr(r,c,np.nan);return dflt if pd.isna(v) else v
         hs,as_,hc,ac=st('HST',4),st('AST',4),st('HC',4.7),st('AC',4.7)
         ph=3 if res==1 else 1 if res==.5 else 0;pa=3 if res==0 else 1 if res==.5 else 0
-        s.h.setdefault(h,[]).append((1,r.FTHG,r.FTAG,hs,as_,hc,ac,ph))
-        s.h.setdefault(a,[]).append((0,r.FTAG,r.FTHG,as_,hs,ac,hc,pa))
+        # goles esperados (xG) a medias con los reales; solo en primeras divisiones, donde la prueba histórica dice que mejora
+        gh,ga=r.FTHG,r.FTAG;xh,xa=getattr(r,'HxG',np.nan),getattr(r,'AxG',np.nan)
+        if r.div==1 and pd.notna(xh) and pd.notna(xa):gh,ga=(gh+xh)/2,(ga+xa)/2
+        s.h.setdefault(h,[]).append((1,gh,ga,hs,as_,hc,ac,ph))
+        s.h.setdefault(a,[]).append((0,ga,gh,as_,hs,ac,hc,pa))
 S=State();X=[]
 for r in D.itertuples():
     X.append(S.feats(r.HomeTeam,r.AwayTeam,r.date,r.div));S.update(r)
@@ -91,19 +94,23 @@ for (h,a,d),l,m in zip(pairs,L,M2):
     T[0,0]*=1-l*m*rho;T[0,1]*=1+l*rho;T[1,0]*=1+m*rho;T[1,1]*=1-rho;T/=T.sum()
     bucket=lambda x:[float(poisson.pmf(0,x)),float(poisson.pmf(1,x)),float(poisson.pmf(2,x)),float(1-poisson.cdf(2,x))]
     P[h+'|'+a]=[round(float(v),3) for v in [np.tril(T,-1).sum(),np.trace(T),np.triu(T,1).sum(),*bucket(l),*bucket(m)]]
-fx={};todas={}
+fx={};todas={};goles={}
 try:
     f=pd.read_csv(io.BytesIO(get('https://football-data.co.uk/fixtures.csv')),encoding='utf-8-sig')
     for r in f.to_dict('records'):
         o=[r.get('Avg'+k) for k in 'HDA']
         if all(pd.notna(v) for v in o):
             todas[r['HomeTeam']+'|'+r['AwayTeam']]=o
+            goles[r['HomeTeam']+'|'+r['AwayTeam']]=[r.get('Avg>2.5'),r.get('Avg<2.5')]
             if r['Div'] in ('SP1','SP2'):fx[r['HomeTeam']+'|'+r['AwayTeam']]=o
 except Exception as e:print('sin cuotas:',e)
 jor=None
 try:
     jor,extra=jornada.cargar(get,State,ms,[t for t,d in allt],P,todas);fx.update(extra)
 except Exception as e:print('sin jornada:',repr(e))
+# con cuotas, los goles de cada equipo (pleno al 15) salen del mercado y no del modelo
+for k in fx:
+    if k in P:P[k][3:]=jornada.cubos(*jornada.mercado(fx[k],goles.get(k),P[k]))
 data={'ultimo':str(D.date.max().date()),'equipos':allt,'p':P,'cuotas':fx,'jornada':jor}
 tpl=open('plantilla.html',encoding='utf-8').read().replace('/*APUESTAS*/',open('apuestas.js',encoding='utf-8').read()).replace('__RED__',open('reducidas.json').read());js=json.dumps(data,separators=(',',':'),sort_keys=True)
 ver=hashlib.sha256((tpl+js).encode()).hexdigest()[:12]

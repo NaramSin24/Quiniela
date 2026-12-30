@@ -19,15 +19,17 @@ function sencillas(P,sim,max,S){const fav=S.map(p=>orden(p)[0]),cand=[[]];
   const col=[...fav];for(const[i,k]of best.c)col[i]=k;cols.push(col);
   if(cols.length>=2)out.push({id:'s'+cols.length,tipo:'Sencilla',nombre:cols.length+' columnas',n:cols.length,p10:ganadas/NSIM,p14:p14(P,cols),cols:cols.slice(),marca:fav.map(k=>[k])})}
  return out}
-function multiple(P,max,S){
+// B = reparto que decide dónde van dobles y triples: P al acertar más; por valor (S) al buscar premio
+const cob=(X,s)=>s.map((m,i)=>m.reduce((a,k)=>a+X[i][k],0));
+function multiple(P,max,S,B=P){
  let st=new Map([['0,0',{v:0,d:0,t:0,s:[]}]]);
- for(const[i,p]of P.entries()){const nx=new Map(),o=orden(S[i]);
+ for(let i=0;i<14;i++){const nx=new Map(),o=orden(S[i]);
   for(const e of st.values())for(let n=1;n<=3;n++){const d=e.d+(n==2),t=e.t+(n==3);if(2**d*3**t>Math.min(max,31104))continue;
-   const s=o.slice(0,n),v=e.v+Math.log(s.reduce((q,k)=>q+p[k],0)),key=d+','+t;if(!nx.has(key)||v>nx.get(key).v)nx.set(key,{v,d,t,s:[...e.s,s]})}st=nx}
- const p10=s=>{let dp=[1];s.forEach((m,i)=>{const q=m.reduce((a,k)=>a+P[i][k],0),w=Array(dp.length+1).fill(0);dp.forEach((v,h)=>{w[h]+=v*(1-q);w[h+1]+=v*q});dp=w});return dp.slice(10).reduce((a,b)=>a+b,0)};
- const all=[...st.values()].filter(e=>2**e.d*3**e.t>=2).map(e=>({id:'m',tipo:'Múltiple',nombre:[e.d&&e.d+(e.d>1?' dobles':' doble'),e.t&&e.t+(e.t>1?' triples':' triple')].filter(Boolean).join(' y '),n:2**e.d*3**e.t,p10:p10(e.s),p14:Math.exp(e.v),marca:e.s.map(s=>[...s].sort())}));
- all.sort((a,b)=>b.p10-a.p10||a.n-b.n);return all.slice(0,1)}
-function reducidas(P,sim,max,RED,S){const top=P.map(p=>Math.max(...p));
+   const s=o.slice(0,n),v=e.v+Math.log(s.reduce((q,k)=>q+B[i][k],0)),key=d+','+t;if(!nx.has(key)||v>nx.get(key).v)nx.set(key,{v,d,t,s:[...e.s,s]})}st=nx}
+ const p10=(X,s)=>{let dp=[1];cob(X,s).forEach(q=>{const w=Array(dp.length+1).fill(0);dp.forEach((v,h)=>{w[h]+=v*(1-q);w[h+1]+=v*q});dp=w});return dp.slice(10).reduce((a,b)=>a+b,0)};
+ const all=[...st.values()].filter(e=>2**e.d*3**e.t>=2).map(e=>({id:'m',tipo:'Múltiple',nombre:[e.d&&e.d+(e.d>1?' dobles':' doble'),e.t&&e.t+(e.t>1?' triples':' triple')].filter(Boolean).join(' y '),n:2**e.d*3**e.t,orden:p10(B,e.s),p10:p10(P,e.s),p14:cob(P,e.s).reduce((a,b)=>a*b,1),marca:e.s.map(s=>[...s].sort())}));
+ all.sort((a,b)=>b.orden-a.orden||a.n-b.n);return all.slice(0,1)}
+function reducidas(P,sim,max,RED,S,B=P){const top=B.map(p=>Math.max(...p));
  const dudosos=[...Array(14).keys()].sort((a,b)=>top[a]-top[b]),out=[];
  RED.forEach((r,x)=>{const n=r.c.length;if(n>max)return;
   const T=dudosos.slice(0,r.t).sort((a,b)=>a-b),D=dudosos.slice(r.t,r.t+r.d).sort((a,b)=>a-b);
@@ -59,8 +61,9 @@ const mediana=a=>a.sort((x,y)=>x-y)[a.length>>1];
 function opciones(P,presupuesto,RED,gente,modo){const max=Math.max(2,Math.floor(presupuesto/PRECIO+1e-9)),sim=simular(P);
  const Q=P.map((p,i)=>{if(gente[i])return gente[i];const w=p.map(v=>v**1.5),t=w[0]+w[1]+w[2];return w.map(v=>v/t)});
  const S=modo=='premio'?P.map((p,i)=>p.map((v,k)=>v*Math.sqrt(v/Math.max(Q[i][k],.01)))):P;
+ const B=modo=='premio'?S.map(p=>{const t=p[0]+p[1]+p[2];return p.map(v=>v/t)}):P;
  const s=sencillas(P,sim,max,S),mejorS=s.slice().sort((a,b)=>b.p10-a.p10||a.n-b.n).slice(0,1);
- const l=[...mejorS,...multiple(P,max,S),...reducidas(P,sim,max,RED,S)],T=premios(sim,Q);
+ const l=[...mejorS,...multiple(P,max,S,B),...reducidas(P,sim,max,RED,S,B)],T=premios(sim,Q);
  for(const o of l){const{tot,mx}=cobro(o,sim,T),coste=o.n*PRECIO;let r=0;const por={10:[],11:[],12:[]};
   for(let n=0;n<NSIM;n++){if(tot[n]>=coste)r++;if(por[mx[n]])por[mx[n]].push(tot[n])}
   o.rec=r/NSIM;o.premios=[10,11,12].map(k=>por[k].length?mediana(por[k]):0)}

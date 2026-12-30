@@ -53,7 +53,7 @@ body .op[aria-pressed=true]{border:2.5px solid #b4182d;background:#ffe9a3}
 <div id="res" class="c"></div><div id="list"></div>
 <div class="c"><b>Pleno al 15</b><div id="pl"></div></div>
 <div class="r"><button id="of">Volver a la jornada oficial</button><button id="clr">Borrar jornada</button></div>
-<p class="mu">Cuándo fiarse: con cuotas, el pronóstico sale de ellas. Sin cuotas, sale del modelo propio (goles, tiros a puerta, córners, forma, descanso y Elo). En 12.148 partidos desde 2012: cuotas 50,3 % de aciertos, modelo propio 49,1 %, poner siempre 1 45,5 %. Lo normal es perder dinero. Partidos y % jugado: <a href="https://www.quinielafutbol.info">quinielafutbol.info</a> (no oficial), coteja el boleto.</p>
+<p class="mu">Cuándo fiarse: con cuotas, el pronóstico sale de ellas. Sin cuotas, sale del modelo propio (goles, goles esperados, tiros a puerta, córners, forma, descanso y Elo). En 12.148 partidos desde 2012: cuotas 50,3 % de aciertos, modelo propio 49,1 %, poner siempre 1 45,5 %. Lo normal es perder dinero. Partidos y % jugado: <a href="https://www.quinielafutbol.info">quinielafutbol.info</a> (no oficial), coteja el boleto.</p>
 </main><button id="new" class="bar" hidden>Hay una actualización · Pulsa para cargarla</button><script>
 /*APUESTAS*/
 const D=__DATA__,K='quiniela1';let J;
@@ -61,7 +61,11 @@ try{J=JSON.parse(localStorage.getItem(K))}catch(e){}
 J=J||{b:6,m:Array.from({length:15},()=>({h:'',a:'',o:['','',''],l:['','','']}))};
 const $=id=>document.getElementById(id),S=['1','X','2'],pc=x=>Math.round(x*100)+'%';
 const num=v=>parseFloat(String(v).replace(',','.'));
-function probs(x){const o=x.o.map(num);if(o.every(v=>v>1)){const q=o.map(v=>1/v),t=q[0]+q[1]+q[2];return{p:q.map(v=>v/t),f:'cuotas'}}
+// Quita el margen de la casa con un exponente común; a partes iguales se infravalora al favorito
+function sinMargen(o){const q=o.map(v=>1/v);let a=.5,b=3;for(let i=0;i<50;i++){const k=(a+b)/2;if(q.reduce((t,v)=>t+v**k,0)>1)a=k;else b=k}
+ const r=q.map(v=>v**((a+b)/2)),t=r[0]+r[1]+r[2];return r.map(v=>v/t)}
+function probs(x){const o=x.o.map(num);if(o.every(v=>v>1))return{p:sinMargen(o),f:'cuotas'};
+
  const d=D.p[x.h+'|'+x.a];if(d)return{p:d.slice(0,3),f:'modelo'};
  const g=x.l.map(num),s=g[0]+g[1]+g[2];return g.every(v=>v>=0)&&s>0?{p:g.map(v=>v/s),f:'gente'}:null}
 function cargar(forzar){const j=D.jornada;if(!j)return;
@@ -81,7 +85,7 @@ function calc(){const P=J.m.slice(0,14).map(probs),n=P.filter(Boolean).length;
  clearTimeout(reloj);OPC=null;
  const gente=J.m.slice(0,14).map(x=>{const g=x.l.map(num),s=g[0]+g[1]+g[2];return g.every(v=>v>=0)&&s>0?g.map(v=>v/s):null}),hay=gente.filter(Boolean).length,modo=J.modo=='premio'&&hay==14?'premio':'mas';
  $('m-mas').setAttribute('aria-pressed',modo=='mas');$('m-premio').setAttribute('aria-pressed',modo=='premio');$('m-premio').disabled=hay<14;
- $('mnota').textContent=hay<14?'«Mejor premio» se activa cuando estén los % de la gente.':modo=='premio'?'Va algo contra la gente: menos ganadores con quien repartir. Las cifras son estimaciones.':'Elige los signos más probables.';
+ $('mnota').textContent=hay<14?'«Mejor premio» se activa cuando estén los % de la gente.':modo=='premio'?'Pone signos, dobles y triples donde la gente juega menos de lo que valen. Aciertas algo menos y, si aciertas, sois menos a repartir. Es una estimación.':'Elige los signos más probables.';
  if(n<14){$('res').innerHTML=`Faltan <b>${14-n}</b> partidos para recomendarte una apuesta.`}
  else{$('res').textContent='Calculando…';reloj=setTimeout(()=>{const q=P.map(r=>r.p);OPC=opciones(q,Math.max(1.5,num($('bud').value)||1.5),RED,gente,modo);OPC.P=q;OPC.gente=hay;OPC.modo=modo;resultado()},350)}
  const x=J.m[14],e=D.p[x.h+'|'+x.a],G=['0','1','2','M'];
