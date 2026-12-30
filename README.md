@@ -12,6 +12,25 @@ Web para el móvil que calcula la probabilidad de 1, X y 2, recomienda una apues
 
 Se probó a mezclar las cuotas con el modelo y a usar *gradient boosting*, Pi-Ratings, ataque y defensa por equipo, un modelo por división o calibración posterior: ninguna mejoró de forma apreciable.
 
+## Copa y eliminatorias
+
+En La Quiniela cuenta el resultado con la prórroga, sin los penaltis ([norma 39.ª](https://www.boe.es/boe/dias/2005/07/27/pdfs/A26604-26621.pdf)). Por eso en una eliminatoria a partido único casi no hay empates: en 611 de Copa del Rey (2020-2025), un 23 % a los 90 minutos y solo un 10 % al final. Las cuotas y el modelo son a 90 minutos, así que en esos partidos la app suma la prórroga: media hora en la que se marca un 15 % más rápido que en el resto del partido, con lo que sigue empatado el 48 % (en 430 prórrogas reales, el 47 %). En las vueltas de una eliminatoria solo se suma si el global queda igualado.
+
+Además, Primera y Segunda solo se cruzan en la Copa, y el modelo, que aprende de las ligas, los igualaba demasiado. Se corrigen los goles esperados: un 22 % más para el de Primera y un 18 % menos para el de Segunda.
+
+En 104 eliminatorias reales entre equipos de Primera y Segunda, sin cuotas:
+
+| | Antes | Con las dos correcciones |
+|---|---|---|
+| Sale uno de los dos signos más probables | 81 % | 90 % |
+| Sale el signo más probable | 56 % | 59 % |
+| Empates previstos (hubo un 10 %) | 29 % | 14 % |
+| Error (log-loss) | 0,958 | 0,809 |
+
+`copas.py` decide qué partidos pueden tener prórroga. Con la clave de The Odds API, la competición viene con las cuotas. Sin ella se deduce de los equipos, de las jornadas anteriores (ahí está la ida) y de las semanas de Copa, que se apuntan en ese archivo cada temporada. Probado con las jornadas de 2025-26 y 2026-27: ningún partido de Liga marcado por error en 836.
+
+Resultados de Copa: [openfootball](https://github.com/openfootball) (dominio público).
+
 ## Cuánto acierta
 
 `metricas.json` guarda el resultado de la prueba histórica y la app lo muestra en «¿Cuánto acierta?». Se recalcula en cada actualización: cada temporada desde 2012-13 se pronostica con un modelo que solo ha visto partidos anteriores. Incluye acierto, Brier, log-loss, RPS y calibración, por división y por temporada.
@@ -39,6 +58,10 @@ A la larga se sigue perdiendo dinero: vuelve alrededor de la mitad de lo jugado.
 
 **Premios estimados.** Salen de cuánta gente acertaría lo mismo según los % jugados. No todos juegan igual: se supone que un 62 % reparte algo más los signos y un 38 % va más a los favoritos. Esos valores se ajustaron con los acertantes reales de 18 jornadas de 2026-27 y bajan el error un 30 % en jornadas no usadas para el ajuste.
 
+## Código QR para sellar
+
+Cada boleto se puede ver como código QR para que lo escaneen en la administración, sin marcar las columnas a mano, como hacen los boletos digitales de la app oficial. `qr.js` lo genera en el propio móvil con el mismo texto que usan otros conversores: `P=3;W=0;.1=1X21X21X21X21X:1-M.2=…;`, hasta 8 columnas por código y el pleno al 15 en la primera. No es una función oficial: la primera vez conviene probar con 1,50 € y siempre hay que comprobar el resguardo. Cuando empieza la jornada el código deja de salir, porque se jugaría la siguiente.
+
 ## ¿Buena jornada para jugar?
 
 La probabilidad de recuperar lo jugado cambia mucho de una jornada a otra. La app la calcula con la apuesta recomendada para 12 € y la clasifica como buena (8 % o más), normal o floja (menos del 6 %). En 18 jornadas reales de 2026-27, en el mejor tercio vuelven unos 57 céntimos por euro y en el peor 39. Las mejores no son las más fáciles: cuando ganan todos los favoritos hay muchos acertantes y el premio es mínimo. El historial guarda el aviso de cada jornada para comprobar si acierta.
@@ -58,13 +81,14 @@ Bajo cada signo, cuando se conocen los % de la gente, aparece la probabilidad de
 | `modelo.py` | Datos, variables, modelo de goles y cuotas. Lo usan la app y la prueba |
 | `jornada.py` | Partidos de la próxima jornada, % jugado y ligas extranjeras |
 | `cuotas.py` | Cuotas de última hora de los partidos de la jornada (The Odds API) |
+| `copas.py` | Qué partidos pueden tener prórroga |
 | `validar.py` | Prueba histórica |
 | `historial.py`, `apostar.js` | Historial real: guarda cada jornada y la compara con el resultado |
-| `build.py` | Genera `index.html` a partir de `plantilla.html` y `apuestas.js` |
+| `build.py` | Genera `index.html` a partir de `plantilla.html`, `apuestas.js` y `qr.js` |
 | `comprobar.py` | Controles antes de publicar |
 | `reducidas.json` | Combinaciones reducidas oficiales |
 
-La acción **Actualizar datos** lo ejecuta todo cada mañana y los martes y viernes por la tarde, o a mano desde la app o la pestaña Actions. Si `comprobar.py` encuentra algo raro (descarga incompleta, probabilidades imposibles, un cambio brusco, un historial alterado), no publica nada y la web se queda como estaba.
+La acción **Actualizar datos** lo ejecuta todo cada mañana y los martes y viernes por la tarde, o a mano desde la app o la pestaña Actions. Las temporadas terminadas se guardan en la caché de GitHub y solo se descarga la actual. Si `comprobar.py` encuentra algo raro (descarga incompleta, probabilidades imposibles, un cambio brusco, un historial alterado), no publica nada y la web se queda como estaba.
 
 ### Clave de las cuotas
 

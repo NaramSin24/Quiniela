@@ -11,12 +11,19 @@ jobs:
   actualizar:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           cache: pip
       - run: pip install -r requirements.txt
+      # las temporadas terminadas no cambian: se guardan para no volver a bajarlas cada día (la actual sí se baja siempre)
+      - id: temporada
+        run: echo "n=$(python -c 'import modelo;print(modelo.temporada())')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v5
+        with:
+          path: data
+          key: temporadas-${{ steps.temporada.outputs.n }}-${{ hashFiles('jornada.py') }}
       - run: python build.py      # descarga, calcula, repite la prueba histórica, apunta el historial y genera la web
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }} # opcional: clave gratuita de The Odds API

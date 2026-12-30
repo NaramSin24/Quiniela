@@ -12,11 +12,12 @@ def leer():return json.load(open(ARCHIVO,encoding='utf-8')) if os.path.exists(AR
 def escribir(h):json.dump(h,open(ARCHIVO,'w',encoding='utf-8'),ensure_ascii=False,indent=1)
 def inicio(e):return datetime.datetime.fromisoformat(e['inicio'])
 def probabilidades(web):
-    """Las mismas que enseña la app en los 14 partidos: de las cuotas si las hay, si no del modelo, si no de lo que juega la gente."""
+    """Las mismas que enseña la app en los 14 partidos: de las cuotas si las hay, si no del modelo, si no de lo que juega la gente.
+    En las eliminatorias, x['k'] lleva las cuotas (a 90 minutos) al resultado con prórroga, que es el que cuenta."""
     out=[]
     for x in web['jornada']['m'][:14]:
         k=x['h']+'|'+x['a']
-        if k in web['cuotas']:out.append(('cuotas',[float(v) for v in modelo.sin_margen(web['cuotas'][k])]))
+        if k in web['cuotas']:q=modelo.sin_margen(web['cuotas'][k]);out.append(('cuotas',[float(sum(q[r]*x['k'][r][s] for r in range(3))) if 'k' in x else float(q[s]) for s in range(3)]))
         elif k in web['p']:out.append(('modelo',web['p'][k][:3]))
         elif x['l'] and sum(x['l'])>0:out.append(('gente',[v/sum(x['l']) for v in x['l']]))
         else:return None

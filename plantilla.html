@@ -39,7 +39,7 @@ h1{font-family:'Archivo',sans-serif;font-weight:900;text-transform:uppercase;col
 #pl>div>.r:first-of-type{justify-content:stretch}
 .s i{font-style:normal}
 .op{display:block;width:100%;text-align:left;margin-top:8px}
-body button[id^=m-][aria-pressed=true]{background:#b4182d;color:#fff}
+body :is(button[id^=m-],[data-como])[aria-pressed=true]{background:#b4182d;color:#fff}
 body .op[aria-pressed=true]{border:2.5px solid #b4182d;background:#ffe9a3}
 .bol{border-collapse:collapse;table-layout:fixed;width:100%;max-width:360px;margin:12px auto;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .bol caption{text-align:left;font-weight:700;padding-bottom:4px}.bol th{font-size:12px;color:var(--mu)}.bol th:first-child{width:24px}
@@ -49,6 +49,7 @@ details.inf>summary{color:var(--tx);font-weight:700;font-size:16px;margin:0}.inf
 #fia table,#his table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:6px 0 4px}
 .inf :is(td,th){padding:5px 3px;border-bottom:1px solid var(--li);text-align:right;font-weight:400}.inf :is(td,th):first-child{text-align:left}.inf th{color:var(--mu);font-size:13px}.inf p{margin:6px 0 12px;font-size:14px}.inf tr.t>*{font-weight:700;color:var(--tx)}
 .s em{font-style:normal;font-size:11px;color:#94575a}.s em.al{color:#0b6b3a;font-weight:700}.s em.ba{color:#b4182d;font-weight:700}#ley{font-size:13px;margin:10px 0 0}#ley .al{color:#0b6b3a}#ley .ba{color:#b4182d}
+.qr svg{display:block;width:min(100%,310px);margin:12px auto;border:1px solid var(--li)}.qr .r select{flex:0 0 58px}.qr .r .d{text-align:right}#res .qr b{font-size:inherit}.qr .r b{text-align:center}button:disabled{opacity:.4}
 #avi b{display:block}#avi.buena{background:#dff0df;border-color:#0b6b3a;color:#0b3d22}#avi.floja{background:#fbe3df;border-color:#b4182d}.inf th small{display:block;font-size:11px}
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;900&display=swap"></head><body><main>
 <h1>Quiniela estadística</h1><small id="info"></small>
@@ -68,6 +69,7 @@ details.inf>summary{color:var(--tx);font-weight:700;font-size:16px;margin:0}.inf
 <p class="mu">Cuándo fiarse: con cuotas, el pronóstico sale de ellas. Sin cuotas, sale del modelo propio (goles, goles esperados, tiros a puerta, córners, forma, descanso, Elo y, al final de temporada, lo que se juega cada equipo). Lo normal es perder dinero. Partidos y % jugado: <a href="https://www.quinielafutbol.info">quinielafutbol.info</a> (no oficial), coteja el boleto.</p>
 </main><button id="new" class="bar" hidden>Hay una actualización · Pulsa para cargarla</button><script>
 /*APUESTAS*/
+/*QR*/
 const D=__DATA__,K='quiniela1';let J;
 try{J=JSON.parse(localStorage.getItem(K))}catch(e){}
 J=J||{b:6,m:Array.from({length:15},()=>({h:'',a:'',o:['','',''],l:['','','']}))};
@@ -76,10 +78,12 @@ const num=v=>parseFloat(String(v).replace(',','.'));
 // Quita el margen de la casa con un exponente común; a partes iguales se infravalora al favorito
 function sinMargen(o){const q=o.map(v=>1/v);let a=.5,b=3;for(let i=0;i<50;i++){const k=(a+b)/2;if(q.reduce((t,v)=>t+v**k,0)>1)a=k;else b=k}
  const r=q.map(v=>v**((a+b)/2)),t=r[0]+r[1]+r[2];return r.map(v=>v/t)}
-function probs(x){const o=x.o.map(num);if(o.every(v=>v>1))return{p:sinMargen(o),f:'cuotas'};
-
- const d=D.p[x.h+'|'+x.a];if(d)return{p:d.slice(0,3),f:'modelo'};
- const g=x.l.map(num),s=g[0]+g[1]+g[2];return g.every(v=>v>=0)&&s>0?{p:g.map(v=>v/s),f:'gente'}:null}
+// En La Quiniela cuenta la prórroga y las cuotas son a 90 minutos. En las eliminatorias, k (de build.py) las pasa al resultado final:
+// cada fila dice cómo acaba el partido si a los 90 minutos va 1, X o 2
+const elim=x=>{const p=D.jornada&&D.jornada.m.find(p=>p.h==x.h&&p.a==x.a);return p&&p.k};
+function probs(x){const o=x.o.map(num),k=elim(x);if(o.every(v=>v>1)){const q=sinMargen(o);return{p:k?[0,1,2].map(s=>q[0]*k[0][s]+q[1]*k[1][s]+q[2]*k[2][s]):q,f:'cuotas',k}}
+ const d=D.p[x.h+'|'+x.a];if(d)return{p:d.slice(0,3),f:'modelo',k};
+ const g=x.l.map(num),s=g[0]+g[1]+g[2];return g.every(v=>v>=0)&&s>0?{p:g.map(v=>v/s),f:'gente',k}:null}
 function cargar(forzar){const j=D.jornada;if(!j)return;
  const nuevo=p=>({h:p.h,a:p.a,o:(D.cuotas[p.h+'|'+p.a]||['','','']).map(String),l:p.l?p.l.map(String):['','','']});
  if(forzar||J.jn!==j.id){J.m=j.m.map(nuevo);J.jn=j.id}
@@ -91,7 +95,7 @@ function draw(){$('list').innerHTML=J.m.slice(0,14).map((_,i)=>card(i)).join('')
 const RED=__RED__;let elegida=null,OPC=null,reloj;
 function calc(){const P=J.m.slice(0,14).map(probs),n=P.filter(Boolean).length;
  P.forEach((r,i)=>{const o=$('o'+i),w=$('w'+i);if(!r){o.innerHTML='<span class="mu">Elige los equipos o mete las cuotas</span>';w.textContent='';return}
-  w.textContent=({modelo:'Según el modelo propio. ',cuotas:'Según las cuotas. ',gente:'Sin datos: según lo que juega la gente. '})[r.f]});
+  w.textContent=({modelo:'Según el modelo propio. ',cuotas:'Según las cuotas. ',gente:'Sin datos: según lo que juega la gente. '})[r.f]+(r.k?'Eliminatoria: cuenta la prórroga.':'')});
  pintar(P,P.map(r=>r?[r.p.indexOf(Math.max(...r.p))]:[]));
  clearTimeout(reloj);OPC=null;
  const gente=J.m.slice(0,14).map(x=>{const g=x.l.map(num),s=g[0]+g[1]+g[2];return g.every(v=>v>=0)&&s>0?g.map(v=>v/s):null}),hay=gente.filter(Boolean).length,modo=J.modo=='premio'&&hay==14?'premio':'mas';
@@ -110,35 +114,55 @@ const veces=x=>x>.995?'casi siempre':x<.01?uno(x):Math.round(x*100)+' de cada 10
 // Columnas sueltas, repartidas en boletos como el de papel. En amarillo, los signos distintos del que más se repite en su fila.
 // Las que se tachan al copiarlas se recuerdan (J.he) por si el móvil recarga la página
 const marcadas=c=>{const k=c.map(x=>x.join('')).join();if(!J.he||J.he.k!=k)J.he={k,c:[]};return J.he.c};
+function tabla(b,a,titulo,ya){return `<table class="bol"><caption>${titulo}</caption><thead><tr><th></th>${b.map((_,c)=>`<th>${ya?`<button data-c="${a+c}" aria-pressed="${ya.includes(a+c)}" aria-label="Columna ${c+1} ya marcada">${c+1}</button>`:c+1}</th>`).join('')}</tr></thead><tbody>`
+ +[...Array(14).keys()].map(i=>{const v=[0,1,2].map(k=>b.filter(c=>c[i]==k).length),k=v.indexOf(Math.max(...v));return `<tr><th scope="row">${i+1}</th>${b.map((c,y)=>`<td class="k${a+y}${c[i]!=k?' x':''}${ya&&ya.includes(a+y)?' ya':''}">${S[c[i]]}</td>`).join('')}</tr>`}).join('')+'</tbody></table>'}
 function columnas(cols){const B=boletos(cols),ya=marcadas(cols);let n=0;
  return `<p>${B.length>1?`Necesitas <b>${B.length} boletos</b> de apuestas sencillas.`:'Va en un boleto de apuestas <b>sencillas</b>.'} Marca cada columna tal cual, de arriba abajo. En amarillo, lo que cambia respecto al resto de la fila. Toca el número de una columna cuando ya la tengas marcada.</p>`
- +B.map((b,x)=>{const a=n;n+=b.length;return `<table class="bol"><caption>${B.length>1?`Boleto ${x+1} de ${B.length} · `:''}${eur(b.length*PRECIO)}</caption><thead><tr><th></th>${b.map((_,c)=>`<th><button data-c="${a+c}" aria-pressed="${ya.includes(a+c)}" aria-label="Columna ${c+1} ya marcada">${c+1}</button></th>`).join('')}</tr></thead><tbody>`
-  +[...Array(14).keys()].map(i=>{const v=[0,1,2].map(k=>b.filter(c=>c[i]==k).length),k=v.indexOf(Math.max(...v));return `<tr><th scope="row">${i+1}</th>${b.map((c,y)=>`<td class="k${a+y}${c[i]!=k?' x':''}${ya.includes(a+y)?' ya':''}">${S[c[i]]}</td>`).join('')}</tr>`}).join('')+'</tbody></table>'}).join('')
+ +B.map((b,x)=>{const a=n;n+=b.length;return tabla(b,a,`${B.length>1?`Boleto ${x+1} de ${B.length} · `:''}${eur(b.length*PRECIO)}`,ya)}).join('')
  +`<p class="mu">${B.length>1?'Marca el pleno al 15 en cada boleto. ':''}En la lista de abajo, las casillas iluminadas son solo el signo más probable.</p>`}
+// Código QR de cada boleto, para que lo escaneen en la administración. Vale para cualquier apuesta: todas son columnas sencillas
+const TOPE=96,GOL=['0','1','2','M'];let boleto=0;
+const todas=o=>o.cols||o.marca.reduce((l,m)=>l.flatMap(c=>m.map(k=>[...c,k])),[[]]);
+function pleno(){const x=J.m[14],k=x.h+'|'+x.a,e=D.p[k];return J.p15&&J.p15.k==k?J.p15.g:e?[3,7].map(s=>{const a=e.slice(s,s+4);return a.indexOf(Math.max(...a))}):[1,1]}
+function codigo(o){const j=D.jornada,mu=t=>`<p class="w">${t}</p>`;
+ if(!j||!j.m.every((p,i)=>J.m[i].h==p.h&&J.m[i].a==p.a))return mu('El código solo sale con los partidos de la jornada oficial. Pulsa «Volver a la jornada oficial».');
+ if(Date.now()>=Date.parse(j.inicio))return mu(`La jornada ${j.n} ya ha empezado. Con este código jugarías los partidos de la siguiente.`);
+ const n=o.n;if(n>TOPE)return mu(`Son ${n} columnas, demasiadas para sellarlas con códigos. Márcala a mano.`);
+ const B=boletos(todas(o)),g=pleno(),x=J.m[14];boleto=Math.min(boleto,B.length-1);const b=B[boleto],nom=`Boleto ${boleto+1} de ${B.length}`;
+ const goles=i=>`<select data-gol="${i}" aria-label="Goles de ${i?x.a:x.h}">${GOL.map((v,k)=>`<option value="${k}" ${k==g[i]?'selected':''}>${v}</option>`).join('')}</select>`;
+ return `<div class="qr"><p>Enséñalo en la administración para que lo escaneen${B.length>1?', <b>boleto a boleto</b>':''}. No hace falta marcar nada.</p>${svgQR(textoQR(b,g),'Código QR. '+nom)}`
+  +(B.length>1?`<div class="r"><button data-ir="-1" ${boleto?'':'disabled'}>‹ Anterior</button><b>${nom}</b><button data-ir="1" ${boleto<B.length-1?'':'disabled'}>Siguiente ›</button></div>`:'')
+  +`<div class="r"><span class="d">${x.h}</span>${goles(0)}${goles(1)}<span>${x.a}</span></div><p class="mu">Pleno al 15 del boleto: puedes cambiarlo.</p>`
+  +tabla(b,0,`${B.length>1?nom+' · ':''}${eur(b.length*PRECIO)}`)
+  +`<p><b>Antes de irte</b>, comprueba en el resguardo que pone la jornada ${j.n}, estas columnas y el pleno. La primera vez, prueba con 1,50\u00a0€: si no lo lee, se marca a mano como siempre.</p><p class="mu">Séllalo antes del primer partido: ${new Date(j.inicio).toLocaleString('es-ES',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'})}.</p></div>`}
 function resultado(){const l=OPC.lista,o=l.find(x=>x.id==elegida)||OPC.rec,P=OPC.P;
  let h='<b>Apuesta recomendada</b><div class="mu">'+(OPC.modo=='premio'?'Buscando premios que compensen lo jugado.':'Buscando llegar a 11 aciertos y recuperar lo jugado lo más a menudo posible.')+'</div>';
  h+=l.map(x=>`<button class="op" data-op="${x.id}" aria-pressed="${x.id==o.id}">${x.id==OPC.rec.id?'★ ':''}<b>${x.tipo}</b> · ${x.nombre} · ${eur(x.n*PRECIO)}<br>Recuperas lo jugado: <b>${veces(x.rec)}</b><br><small>10 o más: ${veces(x.p10)} · 11 o más: ${veces(x.p11)} · los 14: ${uno(x.p14)}</small></button>`).join('');
  h+=`<p>Premio estimado con esta apuesta: ${[10,11,12].map((k,i)=>`<b>${k}</b> aciertos, ${o.premios[i]?eur(o.premios[i]):'nada'}`).join(' · ')}.${OPC.gente<14?' Sin los % de la gente, la estimación es más floja.':''}</p>`;
  const nums=a=>a.map(i=>i+1).join(', ');
- if(o.id[0]=='r')h+=`<p>En el boleto, usa el bloque de <b>reducidas</b> (n.º ${+o.id.slice(1)+1}).${o.T.length?' Triples: partidos '+nums(o.T)+'.':''}${o.D.length?' Dobles: partidos '+nums(o.D)+'.':''} El resto, el signo marcado. Las casillas iluminadas no se juegan en todas sus combinaciones.</p>`;
+ h+=`<div class="r"><span class="l">Sellar</span>${['A mano','Código QR'].map((n,i)=>`<button data-como="${i}" aria-pressed="${!!J.qr==!!i}">${n}</button>`).join('')}</div>`;
+ if(J.qr)h+=codigo(o);
+ else if(o.id[0]=='r')h+=`<p>En el boleto, usa el bloque de <b>reducidas</b> (n.º ${+o.id.slice(1)+1}).${o.T.length?' Triples: partidos '+nums(o.T)+'.':''}${o.D.length?' Dobles: partidos '+nums(o.D)+'.':''} El resto, el signo marcado. Las casillas iluminadas no se juegan en todas sus combinaciones.</p>`;
  else if(o.id=='m')h+='<p>Marca en el boleto las casillas iluminadas.</p>';
  else h+=columnas(o.cols);
  const e=P.map((p,i)=>({i,k:p.indexOf(Math.max(...p)),q:Math.max(...p)})).sort((a,b)=>b.q-a.q).slice(0,8);
  h+=`<p class="mu">Aparte, Elige 8 (0,50 €): partidos ${e.slice().sort((a,b)=>a.i-b.i).map(x=>x.i+1+' ('+S[x.k]+')').join(', ')}. Acertar los 8: ${uno(e.reduce((t,x)=>t*x.q,1))}.</p><p class="mu">Con 10 aciertos el premio suele ser de pocos euros y a menudo menor que lo jugado.</p>`;
  $('res').innerHTML=h;pintar(P.map(p=>({p})),o.marca)}
 for(const m of['mas','premio'])$('m-'+m).onclick=()=>{J.modo=m;elegida=null;save();calc()};
-$('res').addEventListener('click',ev=>{const b=ev.target.closest('.op'),t=ev.target.closest('.bol button');if(b&&OPC){elegida=b.dataset.op;resultado()}
+$('res').addEventListener('click',ev=>{const b=ev.target.closest('.op'),t=ev.target.closest('.bol button');if(b&&OPC){elegida=b.dataset.op;boleto=0;resultado()}
+ const como=ev.target.closest('[data-como]'),ir=ev.target.closest('[data-ir]');if(como){J.qr=+como.dataset.como;boleto=0;save();resultado()}if(ir){boleto+=+ir.dataset.ir;resultado()}
  if(t){const c=+t.dataset.c,l=J.he.c,si=!l.includes(c);J.he.c=si?[...l,c]:l.filter(x=>x!=c);t.setAttribute('aria-pressed',si);document.querySelectorAll('.k'+c).forEach(e=>e.classList.toggle('ya',si));save()}});
 const save=()=>{J.b=$('bud').value;try{localStorage.setItem(K,JSON.stringify(J))}catch(e){}};
 document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(d.k){J.m[d.i][d.k][d.n]=t.value;J.m[d.i]['m'+d.k]=1;calc()}else if(t.id=='bud')calc();save()});
-document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;if(!d.t)return;const x=J.m[d.i];x[d.t]=t.value;const c=D.cuotas[x.h+'|'+x.a];x.o=c?c.map(String):['','',''];x.l=['','',''];delete x.mo;delete x.ml;save();draw()});
+document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;if(d.gol){const x=J.m[14],g=[...pleno()];g[d.gol]=+t.value;J.p15={k:x.h+'|'+x.a,g};save();resultado();return}if(!d.t)return;const x=J.m[d.i];x[d.t]=t.value;const c=D.cuotas[x.h+'|'+x.a];x.o=c?c.map(String):['','',''];x.l=['','',''];delete x.mo;delete x.ml;save();draw()});
 $('clr').onclick=()=>{J.m.forEach(x=>Object.assign(x,{h:'',a:'',o:['','',''],l:['','','']}));save();draw()};
 const VER='__VER__',REPO='https://api.github.com/repos/NaramSin24/Quiniela/actions/',TK='quiniela_token';
 const tok=()=>{try{return localStorage.getItem(TK)||''}catch(e){return ''}},msg=t=>$('msg').textContent=t,wait=ms=>new Promise(r=>setTimeout(r,ms));
 let nueva='';
 async function check(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.json()).v;if(v&&v!==VER){nueva=v;$('new').hidden=false;return true}}catch(e){}return false}
 $('new').onclick=()=>{save();location.replace(location.pathname+'?v='+nueva)};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});check();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();if(J.qr&&OPC&&OPC.lista)resultado()}}); // el código caduca al empezar la jornada
+check();
 $('key').onclick=()=>{$('cfg').hidden=!$('cfg').hidden};
 $('tsave').onclick=()=>{const v=$('tok').value.trim();try{v?localStorage.setItem(TK,v):localStorage.removeItem(TK);msg(v?'Clave guardada.':'Clave borrada.')}catch(e){msg('No se pudo guardar la clave.')}$('tok').value='';$('cfg').hidden=true};
 $('upd').onclick=async()=>{const b=$('upd');b.disabled=true;

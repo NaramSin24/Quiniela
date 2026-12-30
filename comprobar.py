@@ -35,7 +35,7 @@ def revisar(D,web,met,web0=None,met0=None):
     n=len(web['equipos'])
     if len(P)<n*(n-1):mal.append(f'Faltan cruces: {len(P)} de {n*(n-1)}.')
     if web0 and not rotas:
-        c=[k for k in P if k in web0['p']]
+        d=dict(web['equipos']);c=[k for k in P if k in web0['p'] and len({d.get(t) for t in k.split('|')})==1] # los de distinta categoría solo se dan en la Copa
         if c:
             dif=sum(max(abs(a-b) for a,b in zip(P[k][:3],web0['p'][k][:3])) for k in c)/len(c)
             if dif>.08:mal.append(f'Los pronósticos cambian {100*dif:.0f} puntos de media de golpe; lo normal en una semana son 1 a 4.')
@@ -45,6 +45,7 @@ def revisar(D,web,met,web0=None,met0=None):
     if j:
         if len(j['m'])!=15 or any(not x['h'] or not x['a'] for x in j['m']):mal.append('La jornada no trae sus 15 partidos.')
         if any(x['l'] and not 90<=sum(x['l'])<=110 for x in j['m']):mal.append('Los % de la gente no suman 100.')
+        if any(len(f)!=3 or min(f)<0 or abs(sum(f)-1)>.001 for x in j['m'] for f in x.get('k',[])):mal.append('La prórroga de alguna eliminatoria está mal calculada.')
     # 4. la prueba histórica
     t=met['total'];m,q=t['modelo'],t['cuotas']
     if m['acierto']<=t['siempre1']:mal.append(f"El modelo acierta un {100*m['acierto']:.1f} %, no más que poner siempre 1.")

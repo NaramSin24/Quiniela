@@ -101,7 +101,7 @@ def media(evento,rev):
     prom=lambda l:[round(sum(x)/len(l),2) for x in zip(*l)] if l else None
     return prom(r),prom(g),len(r)
 def buscar(jor):
-    """{partido: {'o':cuotas 1X2,'g':más/menos 2,5 o None,'casas':cuántas}} de los partidos de la jornada que encuentra."""
+    """{partido: {'o':cuotas 1X2,'g':más/menos 2,5 o None,'casas':cuántas,'liga':competición}} de los partidos de la jornada que encuentra."""
     if not os.environ.get('ODDS_API_KEY','').strip():print('cuotas: sin clave de The Odds API, se usan solo las de football-data');return {}
     faltan={i:(*o,f) for i,(o,f) in enumerate(zip(jor['oficial'],jor['horas']))};fechas=[hora(f) for f in jor['horas'] if f] or [hora(jor['inicio'])];dia=datetime.timedelta(days=1)
     z=lambda t:t.astimezone(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ');ventana={'commenceTimeFrom':z(min(fechas)-dia),'commenceTimeTo':z(max(fechas)+2*dia)}
@@ -121,7 +121,7 @@ def buscar(jor):
     for k,ids in por.items():
         for e in pedir(k+'/odds',regions='eu',markets='h2h,totals' if any(i==14 for i,_ in ids.values()) else 'h2h',oddsFormat='decimal',eventIds=','.join(ids)):
             i,rev=ids[e['id']];o,g,n=media(e,rev)
-            if o:out[i]={'o':o,'g':g,'casas':n};print(f"cuotas: {i+1:2d} {' - '.join(jor['oficial'][i])} = {e['home_team']} - {e['away_team']}{' (al revés)' if rev else ''}: {o} de {n} casas")
+            if o:out[i]={'o':o,'g':g,'casas':n,'liga':k};print(f"cuotas: {i+1:2d} {' - '.join(jor['oficial'][i])} = {e['home_team']} - {e['away_team']}{' (al revés)' if rev else ''}: {o} de {n} casas")
         time.sleep(.4)
     for i in range(15):
         if i not in out:print(f"cuotas: {i+1:2d} {' - '.join(jor['oficial'][i])}: sin cuotas en The Odds API")

@@ -19,10 +19,13 @@ def get(u,intentos=3):
         except OSError:
             if n==intentos-1:raise
         time.sleep(10*(n+1))
+def temporada():
+    """Año en que empieza la temporada en curso: 26 en 2026-27."""
+    t=datetime.date.today();return t.year%100-(t.month<7)
 def descargar():
     """Primera y Segunda desde 2005-06. Las temporadas cerradas solo se bajan una vez."""
     os.makedirs('data',exist_ok=True)
-    t=datetime.date.today();last=t.year%100 if t.month>=7 else t.year%100-1
+    t=datetime.date.today();last=temporada()
     for a in range(5,last+1):
         for d in ['SP1','SP2']:
             f=f'data/{d}_{a:02d}{a+1:02d}.csv'
@@ -110,7 +113,27 @@ def cubos(l,m):
     """Probabilidad de que cada equipo marque 0, 1, 2 o más (pleno al 15)."""
     cubo=lambda x:[poisson.pmf(0,x),poisson.pmf(1,x),poisson.pmf(2,x),1-poisson.cdf(2,x)]
     return [round(float(v),3) for v in [*cubo(l),*cubo(m)]]
-def matriz(l,m):return [round(float(v),3) for v in signos(marcadores(l,m))]+cubos(l,m)
+# En La Quiniela cuenta el resultado con la prórroga y sin los penaltis (norma 39.ª, BOE del 27-7-2005)
+RITMO=1.15 # goles por minuto en la prórroga frente al resto del partido: así siguen empatadas el 48 %; en 430 prórrogas reales, el 47 %
+def final(T,l,m,dif=0):
+    """Marcadores de una eliminatoria al acabar, con la prórroga si la hay. dif: goles de ventaja que trae el local de la ida
+    (0 a partido único). Hay prórroga cuando el global queda igualado a los 90 minutos."""
+    n=len(T);R=np.zeros((n+7,n+7));R[:n,:n]=T;g=np.arange(7);e=np.outer(poisson.pmf(g,l*RITMO/3),poisson.pmf(g,m*RITMO/3));e/=e.sum()
+    for i in range(max(0,-dif),min(n,n-dif)):j=i+dif;R[i,j]-=T[i,j];R[i:i+7,j:j+7]+=T[i,j]*e
+    return R
+def matriz(l,m,dif=None):
+    """1, X, 2 y goles de cada equipo tal como cuentan en La Quiniela. dif=None: partido sin prórroga posible."""
+    if dif is None:return [round(float(v),3) for v in signos(marcadores(l,m))]+cubos(l,m)
+    R=final(marcadores(l,m),l,m,dif);return [round(float(v),3) for v in signos(R)]+[round(float(v),3) for p in (R.sum(1),R.sum(0)) for v in (*p[:3],p[3:].sum())]
+def paso(l,m,dif=0):
+    """De los 90 minutos al final: para cada signo a los 90 minutos (filas), cómo acaba. Las cuotas son a 90 minutos y se convierten con esto."""
+    T=marcadores(l,m);d=np.subtract.outer(np.arange(len(T)),np.arange(len(T)));out=[]
+    for c in (d>0,d==0,d<0):s=np.array(signos(final(T*c,l,m,dif)));out.append([round(float(v),4) for v in s/s.sum()])
+    return out
+# Primera contra Segunda: solo se cruzan en la Copa y el modelo, que aprende de las ligas, los iguala demasiado. El de Primera marca un 22 % más
+# y el de Segunda un 18 % menos. En 45 eliminatorias de Copa (2020-2025) sale 0,29; se modera con 217 de Alemania, Inglaterra e Italia (0,07)
+CATEGORIA=.2
+def categoria(l,m,dl,dv):k=np.exp(CATEGORIA*(dv-dl));return l*k,m/k
 
 # ---------- cuotas
 def sin_margen(o):

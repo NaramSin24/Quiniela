@@ -23,7 +23,7 @@ ALIAS={ # nombre en la quiniela -> nombre en football-data
 ALIAS={clave(k):v for k,v in ALIAS.items()}
 def historico():
     """Partidos de las últimas temporadas de cada país."""
-    os.makedirs('data/ext',exist_ok=True);t=datetime.date.today();ult=t.year%100 if t.month>=7 else t.year%100-1;paises={}
+    os.makedirs('data/ext',exist_ok=True);ult=modelo.temporada();paises={}
     for pais,codigos in LIGAS.items():
         filas=[]
         for c in codigos:
@@ -45,12 +45,13 @@ def estado(D):
     S=modelo.State(espana=False);div={}
     for r in D.itertuples():S.update(r);div[r.HomeTeam]=r.div
     return S,div
-def cargar(modelos,equipos_es,pares,cuotas_todas):
-    """Próxima jornada: partidos con nombres de football-data, % jugado y cuotas. Añade a pares los cruces extranjeros."""
+def cargar(modelos,equipos_es,goles,cuotas_todas):
+    """Próxima jornada: partidos con nombres de football-data, % jugado y cuotas. Añade a goles (los esperados de cada equipo) los cruces extranjeros
+    y devuelve también los equipos de esas ligas."""
     hoy=str(datetime.date.today())
     js=json.loads(modelo.get(URL))['jornadas']
     j=next((x for x in sorted(js,key=lambda x:x['fecha']) if x['fecha'][:10]>=hoy and len(x['partidos'])>=15),None)
-    if not j:return None,{}
+    if not j:return None,{},set()
     ext={p:estado(D) for p,D in historico().items()}
     nombres={clave(t):t for t in equipos_es}
     for S,div in ext.values():
@@ -62,16 +63,16 @@ def cargar(modelos,equipos_es,pares,cuotas_todas):
     res=[];cuotas={}
     for x in sorted(j['partidos'],key=lambda x:x['numero'])[:15]:
         h,a=nombre(x['local']),nombre(x['visitante']);k=h+'|'+a
-        if k not in pares:
+        if k not in goles:
             for S,div in ext.values():
                 if h in div and a in div:
                     d=pd.Timestamp(x.get('fecha',j['fecha'])[:10])
                     Z=np.nan_to_num(np.array([S.feats(h,a,d,max(div[h],div[a]))],float),nan=1.0)
-                    pares[k]=modelo.matriz(*[m.predict(Z)[0] for m in modelos]);break
+                    goles[k]=[m.predict(Z)[0] for m in modelos];break
         if k in cuotas_todas:cuotas[k]=cuotas_todas[k]
         p=lae.get(str(x['numero']))
         res.append({'h':h,'a':a,'l':[p['1'],p['X'],p['2']] if p else None})
-        if k not in pares:print('sin modelo:',x['local'],'-',x['visitante'])
+        if k not in goles:print('sin modelo:',x['local'],'-',x['visitante'])
     ps=sorted(j['partidos'],key=lambda x:x['numero'])[:15]
     return {'id':f"{j['temporada']}-{j['jornada']}",'n':j['jornada'],'fecha':j['fecha'][:10],'m':res,
-            'inicio':min((p.get('fecha') or j['fecha'][:10]+'T00:00:00+01:00' for p in ps),key=datetime.datetime.fromisoformat),'oficial':[[p['local'],p['visitante']] for p in ps],'horas':[p.get('fecha') for p in ps]},cuotas
+            'inicio':min((p.get('fecha') or j['fecha'][:10]+'T00:00:00+01:00' for p in ps),key=datetime.datetime.fromisoformat),'oficial':[[p['local'],p['visitante']] for p in ps],'horas':[p.get('fecha') for p in ps]},cuotas,{t for _,div in ext.values() for t in div}
