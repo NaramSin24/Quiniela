@@ -40,11 +40,12 @@ function reducidas(P,sim,max,RED,S,B=P){const top=B.map(p=>Math.max(...p));
  return out}
 // Premios: cada categoría reparte un % de la recaudación entre los acertantes.
 // Q = cómo apuesta la gente; recaudación típica de la temporada 2026-27.
-const RECAUDA=1364000,REPARTO={10:.09,11:.075,12:.075,13:.075,14:.16};
+// Si a una categoría le toca menos del mínimo por acertante, no se paga (1,50 € con 10 aciertos, 1 € en las demás).
+const RECAUDA=1364000,REPARTO={10:.09,11:.075,12:.075,13:.075,14:.16},MINIMO={10:1.5,11:1,12:1,13:1,14:1};
 function premios(sim,Q){const T=Array.from({length:15},()=>new Float32Array(NSIM)),dp=new Float64Array(15),N=RECAUDA/PRECIO;
  for(let n=0;n<NSIM;n++){dp.fill(0);dp[0]=1;
   for(let i=0;i<14;i++){const q=Q[i][sim[i][n]];for(let h=i+1;h>0;h--)dp[h]=dp[h]*(1-q)+dp[h-1]*q;dp[0]*=1-q}
-  for(let k=10;k<15;k++){const v=RECAUDA*REPARTO[k]/(N*dp[k]+1);T[k][n]=v>=1?v:0}}
+  for(let k=10;k<15;k++){const v=RECAUDA*REPARTO[k]/(N*dp[k]+1);T[k][n]=v>=MINIMO[k]?v:0}}
  return T}
 const comb=(()=>{const c=[[1]];for(let n=1;n<15;n++){c[n]=[1];for(let k=1;k<=n;k++)c[n][k]=c[n-1][k-1]+(c[n-1][k]||0)}return c})();
 // Para cada resultado simulado: cuánto cobraría la apuesta y su mejor columna

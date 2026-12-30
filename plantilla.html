@@ -42,9 +42,10 @@ h1{font-family:'Archivo',sans-serif;font-weight:900;text-transform:uppercase;col
 body button[id^=m-][aria-pressed=true]{background:#b4182d;color:#fff}
 body .op[aria-pressed=true]{border:2.5px solid #b4182d;background:#ffe9a3}
 .cols{font-family:ui-monospace,Menlo,monospace;font-size:13px;overflow-x:auto;white-space:pre;margin-top:8px}
-#fia>summary{color:var(--tx);font-weight:700;font-size:16px;margin:0}#fia>summary span{display:block;font-weight:400;color:var(--mu);font-size:14px}#fia a{color:var(--ac)}
-#fia table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:6px 0 4px}
-#fia :is(td,th){padding:5px 3px;border-bottom:1px solid var(--li);text-align:right;font-weight:400}#fia :is(td,th):first-child{text-align:left}#fia th{color:var(--mu);font-size:13px}#fia p{margin:6px 0 12px;font-size:14px}
+details.inf>summary{color:var(--tx);font-weight:700;font-size:16px;margin:0}.inf>summary span{display:block;font-weight:400;color:var(--mu);font-size:14px}.inf a{color:var(--ac)}
+#fia table,#his table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:6px 0 4px}
+.inf :is(td,th){padding:5px 3px;border-bottom:1px solid var(--li);text-align:right;font-weight:400}.inf :is(td,th):first-child{text-align:left}.inf th{color:var(--mu);font-size:13px}.inf p{margin:6px 0 12px;font-size:14px}.inf tr.t>*{font-weight:700;color:var(--tx)}
+.s em{font-style:normal;font-size:11px;color:#94575a}.s em.al{color:#0b6b3a;font-weight:700}.s em.ba{color:#b4182d;font-weight:700}#ley{font-size:13px;margin:10px 0 0}#ley .al{color:#0b6b3a}#ley .ba{color:#b4182d}
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;900&display=swap"></head><body><main>
 <h1>Quiniela estadística</h1><small id="info"></small>
 <div class="c"><div class="r"><span class="l">Gasto máx.</span><input id="bud" type="number" inputmode="decimal" step="0.75" min="1.5" value="6"><span class="l">euros</span></div><div class="r"><button id="m-mas">Acertar más</button><button id="m-premio">Mejor premio</button></div><div id="mnota" class="mu"></div></div>
@@ -53,11 +54,13 @@ body .op[aria-pressed=true]{border:2.5px solid #b4182d;background:#ffe9a3}
 <div id="cfg" class="c" hidden><b>Actualizar con un toque</b><p class="mu">Pega una clave de GitHub con permiso «Actions: read and write» solo para el repositorio Quiniela. Se guarda en este móvil.</p>
 <div class="r"><input id="tok" type="password" autocomplete="off" placeholder="github_pat_…"><button id="tsave" style="flex:0 0 auto">Guardar</button></div>
 <div class="r"><a href="https://github.com/settings/personal-access-tokens/new">Crear clave</a><a href="https://github.com/NaramSin24/Quiniela/actions/workflows/actualizar.yml">Actualizar desde GitHub</a></div></div>
-<div id="res" class="c"></div><div id="list"></div>
+<div id="res" class="c"></div>
+<p id="ley" class="mu" hidden><b class="al">▲</b> La gente lo juega menos de lo que vale: si sale, sois menos a repartir. <b class="ba">▼</b> Lo juega de más. 1,5 quiere decir que vale vez y media lo que se juega, no que sea más probable.</p><div id="list"></div>
 <div class="c"><b>Pleno al 15</b><div id="pl"></div></div>
 <div class="r"><button id="of">Volver a la jornada oficial</button><button id="clr">Borrar jornada</button></div>
-<details id="fia" class="c"><summary></summary><div></div></details>
-<p class="mu">Cuándo fiarse: con cuotas, el pronóstico sale de ellas. Sin cuotas, sale del modelo propio (goles, goles esperados, tiros a puerta, córners, forma, descanso y Elo). Lo normal es perder dinero. Partidos y % jugado: <a href="https://www.quinielafutbol.info">quinielafutbol.info</a> (no oficial), coteja el boleto.</p>
+<details id="his" class="c inf"><summary></summary><div></div></details>
+<details id="fia" class="c inf"><summary></summary><div></div></details>
+<p class="mu">Cuándo fiarse: con cuotas, el pronóstico sale de ellas. Sin cuotas, sale del modelo propio (goles, goles esperados, tiros a puerta, córners, forma, descanso, Elo y, al final de temporada, lo que se juega cada equipo). Lo normal es perder dinero. Partidos y % jugado: <a href="https://www.quinielafutbol.info">quinielafutbol.info</a> (no oficial), coteja el boleto.</p>
 </main><button id="new" class="bar" hidden>Hay una actualización · Pulsa para cargarla</button><script>
 /*APUESTAS*/
 const D=__DATA__,K='quiniela1';let J;
@@ -83,18 +86,20 @@ function draw(){$('list').innerHTML=J.m.slice(0,14).map((_,i)=>card(i)).join('')
 const RED=__RED__;let elegida=null,OPC=null,reloj;
 function calc(){const P=J.m.slice(0,14).map(probs),n=P.filter(Boolean).length;
  P.forEach((r,i)=>{const o=$('o'+i),w=$('w'+i);if(!r){o.innerHTML='<span class="mu">Elige los equipos o mete las cuotas</span>';w.textContent='';return}
-  const l=J.m[i].l.map(num),v=r.f=='gente'?[]:S.filter((s,k)=>l[k]>0&&r.p[k]>=.2&&r.p[k]/(l[k]/100)>=1.3);
-  w.textContent=({modelo:'Según el modelo propio. ',cuotas:'Según las cuotas. ',gente:'Sin datos: según lo que juega la gente. '})[r.f]+(v.length?'Poco jugado para lo que vale: '+v.join(', '):'')});
+  w.textContent=({modelo:'Según el modelo propio. ',cuotas:'Según las cuotas. ',gente:'Sin datos: según lo que juega la gente. '})[r.f]});
  pintar(P,P.map(r=>r?[r.p.indexOf(Math.max(...r.p))]:[]));
  clearTimeout(reloj);OPC=null;
  const gente=J.m.slice(0,14).map(x=>{const g=x.l.map(num),s=g[0]+g[1]+g[2];return g.every(v=>v>=0)&&s>0?g.map(v=>v/s):null}),hay=gente.filter(Boolean).length,modo=J.modo=='premio'&&hay==14?'premio':'mas';
- $('m-mas').setAttribute('aria-pressed',modo=='mas');$('m-premio').setAttribute('aria-pressed',modo=='premio');$('m-premio').disabled=hay<14;
+ $('m-mas').setAttribute('aria-pressed',modo=='mas');$('m-premio').setAttribute('aria-pressed',modo=='premio');$('m-premio').disabled=hay<14;$('ley').hidden=!hay;
  $('mnota').textContent=hay<14?'«Mejor premio» se activa cuando estén los % de la gente.':modo=='premio'?'Pone signos, dobles y triples donde la gente juega menos de lo que valen. Aciertas algo menos y, si aciertas, sois menos a repartir. Es una estimación.':'Elige los signos más probables.';
  if(n<14){$('res').innerHTML=`Faltan <b>${14-n}</b> partidos para recomendarte una apuesta.`}
  else{$('res').textContent='Calculando…';reloj=setTimeout(()=>{const q=P.map(r=>r.p);OPC=opciones(q,Math.max(1.5,num($('bud').value)||1.5),RED,gente,modo);OPC.P=q;OPC.gente=hay;OPC.modo=modo;resultado()},350)}
  const x=J.m[14],e=D.p[x.h+'|'+x.a],G=['0','1','2','M'];
  $('p15').innerHTML=e?[[x.h,3],[x.a,7]].map(([t,s])=>{const a=e.slice(s,s+4),b=a.indexOf(Math.max(...a));return `<div class="r"><span class="l">${t}</span>${a.map((p,k)=>`<div class="s ${k==b?'on':''}"><i>${G[k]}</i><span>${pc(p)}</span></div>`).join('')}</div>`}).join(''):''}
-function pintar(P,marca){P.forEach((r,i)=>{if(!r)return;$('o'+i).innerHTML=r.p.map((p,k)=>`<div class="s ${marca[i].includes(k)?'on':''}"><i>${S[k]}</i><span>${pc(p)}</span></div>`).join('')})}
+// Coeficiente de valor: probabilidad del signo entre lo que lo juega la gente. Se destaca desde un 15 % de probabilidad
+function valor(i,k,p){const g=J.m[i].l.map(num),t=g[0]+g[1]+g[2];if(!g.every(v=>v>=0)||!(t>0)||probs(J.m[i]).f=='gente')return '';
+ const c=p/Math.max(g[k]/t,.005),x=p>=.15?(c>=1.2?'al':c<=.85?'ba':''):'';return `<em class="${x}">${{al:'▲',ba:'▼'}[x]||''}${c>=9.95?'10+':c.toFixed(1).replace('.',',')}</em>`}
+function pintar(P,marca){P.forEach((r,i)=>{if(!r)return;$('o'+i).innerHTML=r.p.map((p,k)=>`<div class="s ${marca[i].includes(k)?'on':''}"><i>${S[k]}</i><span>${pc(p)}</span>${valor(i,k,p)}</div>`).join('')})}
 const uno=x=>x>0?'1 de cada '+Math.max(1,Math.round(1/x)).toLocaleString('es-ES'):'—',eur=x=>x.toFixed(2).replace('.',',')+' €';
 const veces=x=>x>.995?'casi siempre':x<.01?uno(x):Math.round(x*100)+' de cada 100';
 function resultado(){const l=OPC.lista,o=l.find(x=>x.id==elegida)||OPC.rec,P=OPC.P;
@@ -142,9 +147,16 @@ $('upd').onclick=async()=>{const b=$('upd');b.disabled=true;
  const ac=(n,g)=>fila([n,p(g.cuotas.acierto),p(g.modelo.acierto),p(g.siempre1)]),C=F.calibracion;
  $('fia').children[0].innerHTML=`¿Cuánto acierta? <span>Cuotas ${p(T.cuotas.acierto)} · modelo ${p(T.modelo.acierto)}</span>`;
  $('fia').children[1].innerHTML=`<p class="mu">Prueba con ${T.partidos.toLocaleString('es-ES')} partidos desde la temporada ${F.desde}: cada una se pronostica solo con las anteriores. Se repite en cada actualización.</p>
- <b>Sale el signo más probable</b><table>${cab(['','Cuotas','Modelo','Siempre 1'])}${ac('Total',T)}${ac('Primera',V[1])}${ac('Segunda',V[2])}${fila(['Error (Brier)',dec(T.cuotas.brier,3),dec(T.modelo.brier,3),''])}</table><p class="mu">El error mide las probabilidades: cuanto más bajo, mejor.</p>
+ <b>Sale el signo más probable</b><table>${cab(['','Cuotas','Modelo','A ciegas'])}${ac('Total',T)}${ac('Primera',V[1])}${ac('Segunda',V[2])}${fila(['Error (Brier)',dec(T.cuotas.brier,3),dec(T.modelo.brier,3),dec(T.medias.brier,3)])}</table><p class="mu">El error mide las probabilidades: cuanto más bajo, mejor. A ciegas es poner siempre 1 y, en el error, dar a cada signo su media.</p>
  <b>Lo que dice y lo que ocurre</b><table>${cab(['Tramo','Cuotas','Modelo'])}${C.cuotas.map(x=>{const y=C.modelo.find(z=>z[0]==x[0]);return fila([x[1]==1?'más de '+100*x[0]+' %':Math.round(100*x[0])+' a '+Math.round(100*x[1])+' %',por(x[2],x[3]),y?por(y[2],y[3]):'—'])}).join('')}</table><p class="mu">«64\u00a0→\u00a065\u00a0%»: cuando la app da un 64\u00a0%, ocurre el 65\u00a0% de las veces.</p>
  <a href="https://github.com/NaramSin24/Quiniela/blob/main/validar.py">Cómo se calcula</a>`}
+// Historial real (historial.py): lo que se guardó antes de cada jornada y lo que pasó
+{const H=D.historial,R=H.filter(x=>'v' in x),e2=v=>v.toFixed(2).replace('.',',').replace(',00','')+'\u00a0€',suma=(l,f)=>l.reduce((t,x)=>t+f(x),0),M=['mas','premio'];
+ const tr=(c,t)=>`<tr${t?' class="t"':''}>`+c.map((x,i)=>i?`<td>${x}</td>`:`<th scope="row">${x}</th>`).join('')+'</tr>',con=m=>R.filter(x=>x.a[m]),g=m=>suma(con(m),x=>x.a[m].g),c=m=>suma(con(m),x=>x.a[m].c);
+ $('his').children[0].innerHTML='Historial real <span>'+(R.length?`${R.length} jornada${R.length>1?'s':''} · gastado ${e2(g('mas'))} · cobrado ${e2(c('mas'))}`:H.length?`Empieza con la jornada ${H[H.length-1].n}`:'Todavía no hay jornadas guardadas')+'</span>';
+ $('his').children[1].innerHTML=`<p class="mu">El pronóstico y la apuesta recomendada para 12\u00a0€ se guardan antes del primer partido. Después se comparan con el resultado y los premios oficiales.</p>`+(H.length?`<table><tr>${['Jornada','Favoritos','Acertar más','Mejor premio'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr>`
+ +H.slice(0,12).map(x=>tr([x.n,'v' in x?x.v+' de 14':'sin jugar',...M.map(m=>{const a=x.a[m];return !a?'—':'n' in a?`${a.n} · ${e2(a.c)}`:a.t})])).join('')
+ +(R.length?tr(['Total',`${suma(R,x=>x.v)} de ${14*R.length}`,...M.map(m=>con(m).length?`${e2(c(m))} de ${e2(g(m))}`:'—')],1):'')+`</table><p class="mu">${R.length?`Favoritos: aciertos poniendo solo el signo más probable; lo esperado eran ${suma(R,x=>x.e).toFixed(1).replace('.',',')}. En las apuestas, aciertos de la mejor columna y lo cobrado.`:'Aquí verás los aciertos y lo cobrado cuando salgan los premios.'}</p>`:'')}
 $('of').hidden=!D.jornada;$('of').onclick=()=>{cargar(true);save();draw()};
 $('bud').value=J.b;cargar();save();
 const dia=f=>f.split('-').reverse().join('/');

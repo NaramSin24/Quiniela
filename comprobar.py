@@ -6,7 +6,7 @@ error: el flujo de GitHub se para antes de guardar y la web se queda con los úl
     python comprobar.py
 """
 import datetime,json,math,re,subprocess,sys
-import modelo
+import historial,modelo
 NOMBRE={1:'Primera',2:'Segunda'}
 def datos(html):return json.loads(re.search(r'const D=(\{.*?\}),K=',html,re.S).group(1))
 def publicado(f):
@@ -54,9 +54,26 @@ def revisar(D,web,met,web0=None,met0=None):
         for k,n_ in (('modelo','del modelo'),('cuotas','de las cuotas')):
             if t[k]['brier']>t0[k]['brier']+.005:mal.append(f"El error {n_} empeora de golpe: de {t0[k]['brier']:.3f} a {t[k]['brier']:.3f}.")
     return mal
+def revisar_historial(h,h0,ahora):
+    """Lo publicado en el historial no puede desaparecer, ni cambiar una vez empezada la jornada."""
+    mal=[];hora=lambda x:datetime.datetime.fromisoformat(x);sin=lambda e:{k:v for k,v in e.items() if k!='resultado'}
+    for i,v in (h0 or {}).items():
+        e=h.get(i)
+        if not e:mal.append(f'Historial: ha desaparecido la jornada {i}.');continue
+        if hora(v['inicio'])<=ahora and sin(e)!=sin(v):mal.append(f'Historial: cambia el pronóstico de la jornada {i}, que ya había empezado.')
+        if 'resultado' in v and e.get('resultado')!=v['resultado']:mal.append(f'Historial: cambia el resultado de la jornada {i}.')
+    for i,e in h.items():
+        if hora(e['guardado'])>=hora(e['inicio']):mal.append(f'Historial: la jornada {i} se guardó cuando ya había empezado.')
+        if len(e['partidos'])!=14 or any(abs(sum(p[3:6])-1)>.005 for p in e['partidos']):mal.append(f'Historial: la jornada {i} no tiene bien sus 14 partidos.')
+        for m,a in e['apuestas'].items():
+            c=a['cols']
+            if not c or len(set(c))<len(c) or len(c)*historial.PRECIO>historial.EUROS or any(len(x)!=14 or set(x)-set('1X2') for x in c):mal.append(f'Historial: la apuesta «{m}» de la jornada {i} no es válida.')
+    return mal
 if __name__=='__main__':
     web0,met0=publicado('index.html'),publicado('metricas.json');met=json.load(open('metricas.json'))
     mal=revisar(modelo.leer(),datos(open('index.html',encoding='utf-8').read()),met,web0 and datos(web0),met0 and json.loads(met0))
+    h0=publicado(historial.ARCHIVO);media_hora=datetime.timedelta(minutes=30) # margen por si la jornada empieza durante la actualización
+    mal+=revisar_historial(historial.leer(),h0 and json.loads(h0),datetime.datetime.now(datetime.timezone.utc)-media_hora)
     for x in mal:print('::error::'+x)
     if mal:sys.exit('No se publica: la web se queda como estaba.')
     print(f"Controles en orden. Prueba histórica con {met['total']['partidos']} partidos: cuotas {100*met['total']['cuotas']['acierto']:.1f} %, modelo {100*met['total']['modelo']['acierto']:.1f} %.")

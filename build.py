@@ -1,7 +1,7 @@
 # Descarga los datos, ajusta el modelo, repite la prueba histórica y genera la web (index.html)
-import hashlib,io,json
+import datetime,hashlib,io,json
 import numpy as np,pandas as pd
-import jornada,modelo,validar
+import historial,jornada,modelo,validar
 modelo.descargar();D=modelo.leer();X,S=modelo.variables(D)
 ms=modelo.ajustar(X,D,np.where(D.season!='0506')[0])
 
@@ -28,6 +28,12 @@ for k in fx:
 
 metricas=validar.probar(D,X);validar.guardar(metricas)
 data={'ultimo':str(D.date.max().date()),'equipos':allt,'p':P,'cuotas':fx,'jornada':jor,'fiable':{k:metricas[k] for k in ('desde','total','divisiones','calibracion')}}
+# historial real: primero el resultado de lo ya jugado, luego el pronóstico de lo que viene
+ahora=datetime.datetime.now(datetime.timezone.utc);h=historial.leer()
+try:historial.resolver(h,ahora);historial.guardar(h,data,ahora);historial.escribir(h)
+except Exception as e:print('::warning::El historial no se ha podido actualizar:',repr(e)) # el pronóstico se publica igual
+data['historial']=historial.resumen(h)
+if jor:del jor['oficial'],jor['inicio'] # solo hacían falta para el historial
 lee=lambda f:open(f,encoding='utf-8').read()
 tpl=lee('plantilla.html').replace('/*APUESTAS*/',lee('apuestas.js')).replace('__RED__',lee('reducidas.json'));js=json.dumps(data,separators=(',',':'),sort_keys=True)
 ver=hashlib.sha256((tpl+js).encode()).hexdigest()[:12]

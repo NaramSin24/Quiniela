@@ -1,5 +1,6 @@
 # Datos y modelo de la Quiniela. Lo comparten la app (build.py), la jornada (jornada.py) y la prueba histórica (validar.py)
 import datetime,glob,os,time,urllib.error,urllib.request,warnings
+from collections import deque
 import numpy as np,pandas as pd
 from scipy.optimize import minimize
 from scipy.stats import poisson
@@ -42,8 +43,8 @@ def leer():
 
 # ---------- lo que se sabe de cada equipo antes de cada partido
 class State:
-    """Elo y medias recientes de cada equipo. feats() describe un partido solo con lo ocurrido antes; update() lo incorpora."""
-    def __init__(s):s.elo={};s.h={};s.last={}
+    """Elo, medias recientes y clasificación. feats() describe un partido solo con lo ocurrido antes; update() lo incorpora."""
+    def __init__(s,espana=True):s.elo={};s.h={};s.last={};s.espana=espana;s.tabla={};s.pend=deque()
     def feats(s,h,a,date,div):
         base=1500 if div==1 else 1350
         eh,ea=s.elo.get(h,base),s.elo.get(a,base)
@@ -53,7 +54,7 @@ class State:
             w=0.93**np.arange(len(g))[::-1]
             return list(np.average(np.array([x[1:] for x in g],float),axis=0,weights=w))
         rest=lambda t:min((date-s.last[t]).days,21) if t in s.last else 14
-        return [eh+70-ea,div,*avg(h,30),*avg(a,30),*avg(h,15,1),*avg(a,15,0),*avg(h,5),*avg(a,5),rest(h),rest(a)]
+        return [eh+70-ea,div,*avg(h,30),*avg(a,30),*avg(h,15,1),*avg(a,15,0),*avg(h,5),*avg(a,5),rest(h),rest(a),*s.motivo(h,a,date,div)]
     def update(s,r):
         h,a=r.HomeTeam,r.AwayTeam;base=1500 if r.div==1 else 1350
         eh,ea=s.elo.get(h,base),s.elo.get(a,base)
@@ -69,6 +70,27 @@ class State:
         if r.div==1 and pd.notna(xh) and pd.notna(xa):gh,ga=(gh+xh)/2,(ga+xa)/2
         s.h.setdefault(h,[]).append((1,gh,ga,hs,as_,hc,ac,ph))
         s.h.setdefault(a,[]).append((0,ga,gh,as_,hs,ac,hc,pa))
+        if s.espana:s.pend.append((r.date,r.div,r.season,h,a,ph,pa))
+    def situacion(s,t,div,date):
+        """Lo que se juega un equipo en las últimas 6 jornadas: 'algo' si está a 3 puntos o menos del descenso, de Europa o del
+        ascenso; 'nada' si ya no puede bajar ni llegar arriba; '' en los demás casos."""
+        n,bajan,arriba=(20,3,(7,)) if div==1 else (22,4,(2,6));T=s.tabla.get(div)
+        if not T or t not in T['p'] or len(T['p'])<n or (date-T['dia']).days>30:return '' # la de otra temporada no vale
+        quedan=2*(n-1)-T['j'][t]
+        if not 1<=quedan<=6:return ''
+        if t.endswith(' B'):arriba=() # un filial no puede subir
+        p=T['p'][t];c=sorted(T['p'].values(),reverse=True);salvado,descendido=c[n-bajan-1],c[n-bajan]
+        if abs(p-(salvado if p<=descendido else descendido))<=3:return 'algo'
+        if any(abs(p-(c[k-1] if p<c[k-1] else c[k]))<=3 for k in arriba):return 'algo'
+        return 'nada' if p-descendido>3*quedan and all(c[k-1]-p>3*quedan for k in arriba) else ''
+    def motivo(s,h,a,date,div):
+        """[el local se juega algo y el visitante nada, al revés]. La clasificación solo llega hasta el día anterior."""
+        while s.pend and s.pend[0][0]<date:
+            dia,d,temporada,l,v,pl,pv=s.pend.popleft()
+            if s.tabla.get(d,{}).get('temporada')!=temporada:s.tabla[d]={'temporada':temporada,'p':{},'j':{}}
+            s.tabla[d]['dia']=dia
+            for t,x in ((l,pl),(v,pv)):s.tabla[d]['p'][t]=s.tabla[d]['p'].get(t,0)+x;s.tabla[d]['j'][t]=s.tabla[d]['j'].get(t,0)+1
+        x,z=s.situacion(h,div,date),s.situacion(a,div,date);return [int(x=='algo' and z=='nada'),int(z=='algo' and x=='nada')]
 def variables(D):
     """Variables de cada partido (sin mirar su resultado) y estado final de los equipos."""
     S=State();X=[]

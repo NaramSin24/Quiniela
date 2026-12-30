@@ -7,7 +7,7 @@ Web para el móvil que calcula la probabilidad de 1, X y 2, recomienda una apues
 ## De dónde salen los pronósticos
 
 - **Con cuotas**, de las cuotas medias de las casas de apuestas, quitando su margen sin infravalorar al favorito.
-- **Sin cuotas**, de un modelo de goles: dos regresiones de Poisson (goles del local y del visitante) con la corrección de Dixon-Coles. Las variables son la diferencia de Elo, la división, el descanso y las medias recientes de goles, goles esperados, tiros a puerta, córners y puntos, en total, en casa o fuera y en los últimos cinco partidos.
+- **Sin cuotas**, de un modelo de goles: dos regresiones de Poisson (goles del local y del visitante) con la corrección de Dixon-Coles. Las variables son la diferencia de Elo, la división, el descanso y las medias recientes de goles, goles esperados, tiros a puerta, córners y puntos, en total, en casa o fuera y en los últimos cinco partidos. En las seis últimas jornadas de liga cuenta también si un equipo se juega algo (descenso, Europa o ascenso) y el otro no.
 
 Se probó a mezclar las cuotas con el modelo y a usar *gradient boosting*, Pi-Ratings, ataque y defensa por equipo, un modelo por división o calibración posterior: ninguna mejoró de forma apreciable.
 
@@ -20,6 +20,15 @@ Para repetirla (Python 3.12):
     pip install -r requirements.txt
     python build.py        # descarga los datos, repite la prueba y genera la web
     python validar.py      # repite solo la prueba y muestra la tabla completa
+    python validar.py partidos.csv   # y guarda además el pronóstico de cada partido
+
+## Historial real
+
+Antes de cada jornada, `historial.json` guarda el pronóstico y la apuesta que recomienda la app para 12 €. Cuando se ha jugado, se compara con el resultado y los premios oficiales, y la app lo muestra en «Historial real». Una vez empezado el primer partido, lo guardado no se puede cambiar: `comprobar.py` lo vigila y el historial de cambios del repositorio deja la fecha.
+
+## Coeficiente de valor
+
+Bajo cada signo, cuando se conocen los % de la gente, aparece la probabilidad del signo dividida entre lo que lo juega la gente. Con ▲ (1,2 o más) la gente lo juega menos de lo que vale y, si sale, hay menos acertantes a repartir. Con ▼ (0,85 o menos), más. No indica que el signo sea más probable. Solo se destaca en signos con un 15 % de probabilidad o más, porque en los muy improbables la estimación es poco fiable.
 
 ## Archivos
 
@@ -28,10 +37,11 @@ Para repetirla (Python 3.12):
 | `modelo.py` | Datos, variables, modelo de goles y cuotas. Lo usan la app y la prueba |
 | `jornada.py` | Partidos de la próxima jornada, % jugado y ligas extranjeras |
 | `validar.py` | Prueba histórica |
+| `historial.py`, `apostar.js` | Historial real: guarda cada jornada y la compara con el resultado |
 | `build.py` | Genera `index.html` a partir de `plantilla.html` y `apuestas.js` |
 | `comprobar.py` | Controles antes de publicar |
 | `reducidas.json` | Combinaciones reducidas oficiales |
 
-La acción **Actualizar datos** lo ejecuta todo los martes y viernes, o a mano desde la app o la pestaña Actions. Si `comprobar.py` encuentra algo raro (descarga incompleta, probabilidades imposibles, un cambio brusco), no publica nada y la web se queda como estaba.
+La acción **Actualizar datos** lo ejecuta todo los martes y viernes, o a mano desde la app o la pestaña Actions. Si `comprobar.py` encuentra algo raro (descarga incompleta, probabilidades imposibles, un cambio brusco, un historial alterado), no publica nada y la web se queda como estaba.
 
 Datos: [football-data.co.uk](https://football-data.co.uk/) y [quinielafutbol.info](https://www.quinielafutbol.info/) (no oficial).
