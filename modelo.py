@@ -1,0 +1,111 @@
+# Datos y modelo de la Quiniela. Lo comparten la app (build.py), la jornada (jornada.py) y la prueba histórica (validar.py)
+import datetime,glob,os,time,urllib.error,urllib.request,warnings
+import numpy as np,pandas as pd
+from scipy.optimize import minimize
+from scipy.stats import poisson
+from sklearn.linear_model import PoissonRegressor
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+warnings.filterwarnings('ignore')
+
+# ---------- datos
+def get(u,intentos=3):
+    """Descarga con reintentos: un corte pasajero no debe estropear la actualización."""
+    for n in range(intentos):
+        try:return urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=60).read()
+        except urllib.error.HTTPError as e:
+            if e.code==404 or n==intentos-1:raise
+        except OSError:
+            if n==intentos-1:raise
+        time.sleep(10*(n+1))
+def descargar():
+    """Primera y Segunda desde 2005-06. Las temporadas cerradas solo se bajan una vez."""
+    os.makedirs('data',exist_ok=True)
+    t=datetime.date.today();last=t.year%100 if t.month>=7 else t.year%100-1
+    for a in range(5,last+1):
+        for d in ['SP1','SP2']:
+            f=f'data/{d}_{a:02d}{a+1:02d}.csv'
+            if a==last or not os.path.exists(f):
+                try:c=get(f'https://football-data.co.uk/mmz4281/{a:02d}{a+1:02d}/{d}.csv')
+                except Exception as e:
+                    if a!=last or t.month not in (7,8):raise
+                    print('temporada aún sin publicar:',f,e);continue
+                open(f,'wb').write(c)
+def leer():
+    """Todos los partidos descargados, en orden."""
+    rows=[]
+    for f in sorted(glob.glob('data/SP*.csv')):
+        d=pd.read_csv(f,encoding='utf-8-sig',encoding_errors='replace',on_bad_lines='skip').dropna(subset=['HomeTeam','FTR'])
+        d['season']=f[-8:-4];d['div']=1 if 'SP1' in f else 2;rows.append(d)
+    D=pd.concat(rows);D['date']=pd.to_datetime(D.Date,dayfirst=True,format='mixed')
+    return D.sort_values(['date','HomeTeam']).reset_index(drop=True)
+
+# ---------- lo que se sabe de cada equipo antes de cada partido
+class State:
+    """Elo y medias recientes de cada equipo. feats() describe un partido solo con lo ocurrido antes; update() lo incorpora."""
+    def __init__(s):s.elo={};s.h={};s.last={}
+    def feats(s,h,a,date,div):
+        base=1500 if div==1 else 1350
+        eh,ea=s.elo.get(h,base),s.elo.get(a,base)
+        def avg(t,n,venue=None):
+            g=[x for x in s.h.get(t,[]) if venue is None or x[0]==venue][-n:]
+            if not g:return [1.2,1.2,4,4,4.7,4.7,1.3]
+            w=0.93**np.arange(len(g))[::-1]
+            return list(np.average(np.array([x[1:] for x in g],float),axis=0,weights=w))
+        rest=lambda t:min((date-s.last[t]).days,21) if t in s.last else 14
+        return [eh+70-ea,div,*avg(h,30),*avg(a,30),*avg(h,15,1),*avg(a,15,0),*avg(h,5),*avg(a,5),rest(h),rest(a)]
+    def update(s,r):
+        h,a=r.HomeTeam,r.AwayTeam;base=1500 if r.div==1 else 1350
+        eh,ea=s.elo.get(h,base),s.elo.get(a,base)
+        exp=1/(1+10**(-(eh+70-ea)/400));res={'H':1,'D':.5,'A':0}[r.FTR]
+        k=20*max(1,abs(r.FTHG-r.FTAG))**.5
+        s.elo[h]=eh+k*(res-exp);s.elo[a]=ea-k*(res-exp);s.last[h]=s.last[a]=r.date
+        def st(c,dflt):
+            v=getattr(r,c,np.nan);return dflt if pd.isna(v) else v
+        hs,as_,hc,ac=st('HST',4),st('AST',4),st('HC',4.7),st('AC',4.7)
+        ph=3 if res==1 else 1 if res==.5 else 0;pa=3 if res==0 else 1 if res==.5 else 0
+        # goles esperados (xG) a medias con los reales; solo en primeras divisiones, donde la prueba histórica dice que mejora
+        gh,ga=r.FTHG,r.FTAG;xh,xa=getattr(r,'HxG',np.nan),getattr(r,'AxG',np.nan)
+        if r.div==1 and pd.notna(xh) and pd.notna(xa):gh,ga=(gh+xh)/2,(ga+xa)/2
+        s.h.setdefault(h,[]).append((1,gh,ga,hs,as_,hc,ac,ph))
+        s.h.setdefault(a,[]).append((0,ga,gh,as_,hs,ac,hc,pa))
+def variables(D):
+    """Variables de cada partido (sin mirar su resultado) y estado final de los equipos."""
+    S=State();X=[]
+    for r in D.itertuples():X.append(S.feats(r.HomeTeam,r.AwayTeam,r.date,r.div));S.update(r)
+    return np.array(X,float),S
+
+# ---------- goles esperados y probabilidades
+def ajustar(X,D,filas):
+    """Dos regresiones de Poisson: goles del local y goles del visitante."""
+    return [make_pipeline(StandardScaler(),PoissonRegressor(alpha=.01,max_iter=500)).fit(X[filas],D[c].values[filas]) for c in ['FTHG','FTAG']]
+def marcadores(l,m):
+    """Probabilidad de cada marcador hasta 10-10, con la corrección de Dixon-Coles para los empates y resultados cortos."""
+    g=np.arange(11);T=np.outer(poisson.pmf(g,l),poisson.pmf(g,m));rho=-.08
+    T[0,0]*=1-l*m*rho;T[0,1]*=1+l*rho;T[1,0]*=1+m*rho;T[1,1]*=1-rho;return T/T.sum()
+signos=lambda T:[np.tril(T,-1).sum(),np.trace(T),np.triu(T,1).sum()]
+def cubos(l,m):
+    """Probabilidad de que cada equipo marque 0, 1, 2 o más (pleno al 15)."""
+    cubo=lambda x:[poisson.pmf(0,x),poisson.pmf(1,x),poisson.pmf(2,x),1-poisson.cdf(2,x)]
+    return [round(float(v),3) for v in [*cubo(l),*cubo(m)]]
+def matriz(l,m):return [round(float(v),3) for v in signos(marcadores(l,m))]+cubos(l,m)
+
+# ---------- cuotas
+def sin_margen(o):
+    """Probabilidades de unas cuotas quitando el margen con un exponente común: no infravalora al favorito."""
+    q=1/np.array(o,float);a,b=.5,3.
+    for _ in range(50):
+        k=(a+b)/2
+        if (q**k).sum()>1:a=k
+        else:b=k
+    q=q**((a+b)/2);return q/q.sum()
+def mercado(o,u,p):
+    """Goles esperados de cada equipo que reproducen las cuotas 1X2 y las de más/menos 2,5 goles."""
+    q=sin_margen(o);over=sin_margen(u)[0] if u and all(pd.notna(v) and v>1 for v in u) else None
+    media=lambda c:c[1]+2*c[2]+3.4*c[3];tot=media(p[3:7])+media(p[7:11]);n=np.add.outer(np.arange(11),np.arange(11))>2
+    def f(x):
+        l,m=np.exp(np.clip(x,-3,2));T=marcadores(l,m);e=((np.array(signos(T))-q)**2).sum()
+        return e+((T*n).sum()-over)**2 if over is not None else e+.02*(np.log(l+m)-np.log(tot))**2
+    # primero una rejilla y luego se afina: con favoritos muy claros, afinar desde un punto fijo se atasca
+    r=np.linspace(-1.8,1.5,23);x0=min(((a,b) for a in r for b in r),key=f)
+    return np.exp(minimize(f,x0,method='Nelder-Mead',options={'xatol':1e-4,'fatol':1e-10,'initial_simplex':[x0,(x0[0]+.1,x0[1]),(x0[0],x0[1]+.1)]}).x)

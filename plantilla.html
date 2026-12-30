@@ -42,6 +42,9 @@ h1{font-family:'Archivo',sans-serif;font-weight:900;text-transform:uppercase;col
 body button[id^=m-][aria-pressed=true]{background:#b4182d;color:#fff}
 body .op[aria-pressed=true]{border:2.5px solid #b4182d;background:#ffe9a3}
 .cols{font-family:ui-monospace,Menlo,monospace;font-size:13px;overflow-x:auto;white-space:pre;margin-top:8px}
+#fia>summary{color:var(--tx);font-weight:700;font-size:16px;margin:0}#fia>summary span{display:block;font-weight:400;color:var(--mu);font-size:14px}#fia a{color:var(--ac)}
+#fia table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:6px 0 4px}
+#fia :is(td,th){padding:5px 3px;border-bottom:1px solid var(--li);text-align:right;font-weight:400}#fia :is(td,th):first-child{text-align:left}#fia th{color:var(--mu);font-size:13px}#fia p{margin:6px 0 12px;font-size:14px}
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;900&display=swap"></head><body><main>
 <h1>Quiniela estadística</h1><small id="info"></small>
 <div class="c"><div class="r"><span class="l">Gasto máx.</span><input id="bud" type="number" inputmode="decimal" step="0.75" min="1.5" value="6"><span class="l">euros</span></div><div class="r"><button id="m-mas">Acertar más</button><button id="m-premio">Mejor premio</button></div><div id="mnota" class="mu"></div></div>
@@ -53,7 +56,8 @@ body .op[aria-pressed=true]{border:2.5px solid #b4182d;background:#ffe9a3}
 <div id="res" class="c"></div><div id="list"></div>
 <div class="c"><b>Pleno al 15</b><div id="pl"></div></div>
 <div class="r"><button id="of">Volver a la jornada oficial</button><button id="clr">Borrar jornada</button></div>
-<p class="mu">Cuándo fiarse: con cuotas, el pronóstico sale de ellas. Sin cuotas, sale del modelo propio (goles, goles esperados, tiros a puerta, córners, forma, descanso y Elo). En 12.148 partidos desde 2012: cuotas 50,3 % de aciertos, modelo propio 49,1 %, poner siempre 1 45,5 %. Lo normal es perder dinero. Partidos y % jugado: <a href="https://www.quinielafutbol.info">quinielafutbol.info</a> (no oficial), coteja el boleto.</p>
+<details id="fia" class="c"><summary></summary><div></div></details>
+<p class="mu">Cuándo fiarse: con cuotas, el pronóstico sale de ellas. Sin cuotas, sale del modelo propio (goles, goles esperados, tiros a puerta, córners, forma, descanso y Elo). Lo normal es perder dinero. Partidos y % jugado: <a href="https://www.quinielafutbol.info">quinielafutbol.info</a> (no oficial), coteja el boleto.</p>
 </main><button id="new" class="bar" hidden>Hay una actualización · Pulsa para cargarla</button><script>
 /*APUESTAS*/
 const D=__DATA__,K='quiniela1';let J;
@@ -128,10 +132,19 @@ $('upd').onclick=async()=>{const b=$('upd');b.disabled=true;
   for(let i=0;i<40;i++){await wait(8000);const q=await fetch(REPO+'workflows/actualizar.yml/runs?event=workflow_dispatch&per_page=1',{headers:h,cache:'no-store'});if(!q.ok)continue;
    const x=(await q.json()).workflow_runs[0];if(x&&Date.parse(x.created_at)>=t0&&x.status=='completed'){run=x;break}}
   if(!run){msg('Está tardando. La app avisará cuando haya cambios.');return}
-  if(run.conclusion!='success'){msg('La actualización ha fallado en GitHub.');return}
+  if(run.conclusion!='success'){msg('La actualización no ha pasado los controles o ha fallado. La app sigue con los últimos datos buenos.');return}
   msg('Comprobando cambios…');for(let i=0;i<10;i++){if(await check()){msg('Lista.');return}await wait(8000)}
   msg('Terminada: no he visto datos nuevos todavía.')
  }catch(e){msg('Sin conexión. Inténtalo de nuevo.')}finally{b.disabled=false}};
+// Prueba histórica (validar.py): estas cifras se recalculan en cada actualización
+{const F=D.fiable,T=F.total,V=F.divisiones,dec=(v,n)=>v.toFixed(n).replace('.',','),p=v=>dec(100*v,1)+'\u00a0%',por=(a,b)=>`${Math.round(100*a)}\u00a0→\u00a0${Math.round(100*b)}\u00a0%`;
+ const fila=c=>'<tr>'+c.map((x,i)=>i?`<td>${x}</td>`:`<th scope="row">${x}</th>`).join('')+'</tr>',cab=c=>'<tr>'+c.map(x=>`<th scope="col">${x}</th>`).join('')+'</tr>';
+ const ac=(n,g)=>fila([n,p(g.cuotas.acierto),p(g.modelo.acierto),p(g.siempre1)]),C=F.calibracion;
+ $('fia').children[0].innerHTML=`¿Cuánto acierta? <span>Cuotas ${p(T.cuotas.acierto)} · modelo ${p(T.modelo.acierto)}</span>`;
+ $('fia').children[1].innerHTML=`<p class="mu">Prueba con ${T.partidos.toLocaleString('es-ES')} partidos desde la temporada ${F.desde}: cada una se pronostica solo con las anteriores. Se repite en cada actualización.</p>
+ <b>Sale el signo más probable</b><table>${cab(['','Cuotas','Modelo','Siempre 1'])}${ac('Total',T)}${ac('Primera',V[1])}${ac('Segunda',V[2])}${fila(['Error (Brier)',dec(T.cuotas.brier,3),dec(T.modelo.brier,3),''])}</table><p class="mu">El error mide las probabilidades: cuanto más bajo, mejor.</p>
+ <b>Lo que dice y lo que ocurre</b><table>${cab(['Tramo','Cuotas','Modelo'])}${C.cuotas.map(x=>{const y=C.modelo.find(z=>z[0]==x[0]);return fila([x[1]==1?'más de '+100*x[0]+' %':Math.round(100*x[0])+' a '+Math.round(100*x[1])+' %',por(x[2],x[3]),y?por(y[2],y[3]):'—'])}).join('')}</table><p class="mu">«64\u00a0→\u00a065\u00a0%»: cuando la app da un 64\u00a0%, ocurre el 65\u00a0% de las veces.</p>
+ <a href="https://github.com/NaramSin24/Quiniela/blob/main/validar.py">Cómo se calcula</a>`}
 $('of').hidden=!D.jornada;$('of').onclick=()=>{cargar(true);save();draw()};
 $('bud').value=J.b;cargar();save();
 const dia=f=>f.split('-').reverse().join('/');
