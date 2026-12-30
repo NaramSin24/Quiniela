@@ -1,6 +1,6 @@
 // Tipos de apuesta de La Quiniela. Índices de signo: 0=1, 1=X, 2=2
 const PRECIO=.75,NSIM=20000;
-function simular(P){let s=12345;const rnd=()=>(s=(s*48271)%2147483647)/2147483647;
+function simular(P,s=12345){const rnd=()=>(s=(s*48271)%2147483647)/2147483647;
  return P.map(p=>{const a=new Uint8Array(NSIM);for(let n=0;n<NSIM;n++){const u=rnd();a[n]=u<p[0]?0:u<p[0]+p[1]?1:2}return a})}
 const orden=p=>[0,1,2].sort((a,b)=>p[b]-p[a]);
 const p14=(P,cols)=>cols.reduce((t,c)=>t+c.reduce((q,k,i)=>q*P[i][k],1),0);
@@ -19,6 +19,33 @@ function sencillas(P,sim,max,S){const fav=S.map(p=>orden(p)[0]),cand=[[]];
   const col=[...fav];for(const[i,k]of best.c)col[i]=k;cols.push(col);
   if(cols.length>=2)out.push({id:'s'+cols.length,tipo:'Sencilla',nombre:cols.length+' columnas',n:cols.length,p10:ganadas/NSIM,p14:p14(P,cols),cols:cols.slice(),marca:fav.map(k=>[k])})}
  return out}
+// Columnas a medida: las que, juntas, más a menudo llegan a 11 aciertos y, con la mitad de peso, cobran al menos lo jugado.
+// Empiezan todas en el favorito y cada una se sustituye por su mejor vecina (uno o dos signos distintos) mientras aporte algo.
+// Se buscan con una muestra propia: así la probabilidad que se enseña, calculada con otra, no sale inflada.
+const MAXCOL=32,POR_BOLETO=8,META=11;
+function aMedida(P,max,Q){const X=simular(P,54321),T=premios(X,Q),fav=P.map(p=>orden(p)[0]),cols=Array.from({length:Math.min(MAXCOL,max)},()=>[...fav]),coste=cols.length*PRECIO-.001;
+ const llegan=new Uint8Array(NSIM),tot=new Float64Array(NSIM),h=new Uint8Array(NSIM),caso=new Int32Array(NSIM),vale=new Uint8Array(NSIM*5);
+ const mov=[];for(let i=0;i<14;i++)for(const s of[1,2])mov.push({i,s,d:new Int8Array(NSIM)});
+ const contar=(c,suma)=>{h.fill(0);for(let i=0;i<14;i++){const x=X[i],k=c[i];for(let n=0;n<NSIM;n++)h[n]+=x[n]==k}
+  if(suma)for(let n=0;n<NSIM;n++){const a=h[n];if(a>=10){tot[n]+=suma*T[a][n];if(a>=META)llegan[n]+=suma}}};
+ for(const c of cols)contar(c,1);
+ for(let vuelta=0,cambia=true;cambia&&vuelta<12;vuelta++){cambia=false;
+  for(const c of cols){contar(c,-1);
+   for(;;){let L=0,mejor=0,cual=null;
+    // vale: lo que valdría cada resultado si la columna tuviera entre 2 aciertos menos y 2 más; fuera los que no cambian
+    for(let n=0;n<NSIM;n++){const a=h[n];if(a<8)continue;let k=L*5,igual=true;
+     for(let d=-2;d<3;d++){const b=Math.min(14,a+d);vale[k+d+2]=(llegan[n]||b>=META?2:0)+(tot[n]+T[b][n]>=coste?1:0);if(vale[k+d+2]!=vale[k])igual=false}
+     if(!igual){mejor+=vale[k+2];caso[L++]=n}}
+    for(const{i,s,d}of mov){const x=X[i],a=c[i],b=(a+s)%3;for(let l=0;l<L;l++){const r=x[caso[l]];d[l]=(r==b)-(r==a)}}
+    for(let p=0;p<28;p++){const A=mov[p].d;let g=0;for(let l=0,k=2;l<L;l++,k+=5)g+=vale[k+A[l]];if(g>mejor){mejor=g;cual=[p]}
+     for(let q=(p|1)+1;q<28;q++){const B=mov[q].d;g=0;for(let l=0,k=2;l<L;l++,k+=5)g+=vale[k+A[l]+B[l]];if(g>mejor){mejor=g;cual=[p,q]}}}
+    if(!cual)break;
+    for(const p of cual){const m=mov[p];c[m.i]=(c[m.i]+m.s)%3}cambia=true;contar(c,0)}
+   contar(c,1)}}
+ const u=[...new Set(cols.map(c=>c.join('')))].sort().map(c=>[...c].map(Number)),b=Math.ceil(u.length/POR_BOLETO);
+ return{id:'a',tipo:'A medida',nombre:`${u.length} columnas en ${b} boleto${b>1?'s':''}`,n:u.length,p14:p14(P,u),cols:u,marca:fav.map(k=>[k])}}
+// Reparto en boletos de hasta 8 columnas, lo más iguales posible (cada boleto necesita al menos dos)
+function boletos(cols){const b=Math.ceil(cols.length/POR_BOLETO),out=[];for(let i=0,a=0;i<b;i++){const z=a+Math.ceil((cols.length-a)/(b-i));out.push(cols.slice(a,z));a=z}return out}
 // B = reparto que decide dónde van dobles y triples: P al acertar más; por valor (S) al buscar premio
 const cob=(X,s)=>s.map((m,i)=>m.reduce((a,k)=>a+X[i][k],0));
 function multiple(P,max,S,B=P){
@@ -42,10 +69,16 @@ function reducidas(P,sim,max,RED,S,B=P){const top=B.map(p=>Math.max(...p));
 // Q = cómo apuesta la gente; recaudación típica de la temporada 2026-27.
 // Si a una categoría le toca menos del mínimo por acertante, no se paga (1,50 € con 10 aciertos, 1 € en las demás).
 const RECAUDA=1364000,REPARTO={10:.09,11:.075,12:.075,13:.075,14:.16},MINIMO={10:1.5,11:1,12:1,13:1,14:1};
-function premios(sim,Q){const T=Array.from({length:15},()=>new Float32Array(NSIM)),dp=new Float64Array(15),N=RECAUDA/PRECIO;
- for(let n=0;n<NSIM;n++){dp.fill(0);dp[0]=1;
-  for(let i=0;i<14;i++){const q=Q[i][sim[i][n]];for(let h=i+1;h>0;h--)dp[h]=dp[h]*(1-q)+dp[h-1]*q;dp[0]*=1-q}
-  for(let k=10;k<15;k++){const v=RECAUDA*REPARTO[k]/(N*dp[k]+1);T[k][n]=v>=MINIMO[k]?v:0}}
+// No toda la gente juega igual: un 62 % reparte algo más los signos y un 38 % va más a los favoritos ([parte, exponente]).
+// Ajustado con los acertantes reales de 18 jornadas de 2026-27: el error baja un 30 % frente a suponer que todos juegan igual.
+const GENTE=[[.62,.85],[.38,1.67]];
+function premios(sim,Q){const T=Array.from({length:15},()=>new Float32Array(NSIM)),dp=new Float64Array(15),parte=new Float64Array(15),N=RECAUDA/PRECIO;
+ const tipos=GENTE.map(([w,e])=>[w,Q.map(p=>{const a=p.map(v=>v**e),t=a[0]+a[1]+a[2];return a.map(v=>v/t)})]);
+ for(let n=0;n<NSIM;n++){parte.fill(0);
+  for(const[w,G]of tipos){dp.fill(0);dp[0]=1;
+   for(let i=0;i<14;i++){const q=G[i][sim[i][n]];for(let h=i+1;h>0;h--)dp[h]=dp[h]*(1-q)+dp[h-1]*q;dp[0]*=1-q}
+   for(let k=10;k<15;k++)parte[k]+=w*dp[k]}
+  for(let k=10;k<15;k++){const v=RECAUDA*REPARTO[k]/(N*parte[k]+1);T[k][n]=v>=MINIMO[k]?v:0}}
  return T}
 const comb=(()=>{const c=[[1]];for(let n=1;n<15;n++){c[n]=[1];for(let k=1;k<=n;k++)c[n][k]=c[n-1][k-1]+(c[n-1][k]||0)}return c})();
 // Para cada resultado simulado: cuánto cobraría la apuesta y su mejor columna
@@ -63,11 +96,11 @@ function opciones(P,presupuesto,RED,gente,modo){const max=Math.max(2,Math.floor(
  const Q=P.map((p,i)=>{if(gente[i])return gente[i];const w=p.map(v=>v**1.5),t=w[0]+w[1]+w[2];return w.map(v=>v/t)});
  const S=modo=='premio'?P.map((p,i)=>p.map((v,k)=>v*Math.sqrt(v/Math.max(Q[i][k],.01)))):P;
  const B=modo=='premio'?S.map(p=>{const t=p[0]+p[1]+p[2];return p.map(v=>v/t)}):P;
- const s=sencillas(P,sim,max,S),mejorS=s.slice().sort((a,b)=>b.p10-a.p10||a.n-b.n).slice(0,1);
- const l=[...mejorS,...multiple(P,max,S,B),...reducidas(P,sim,max,RED,S,B)],T=premios(sim,Q);
- for(const o of l){const{tot,mx}=cobro(o,sim,T),coste=o.n*PRECIO;let r=0;const por={10:[],11:[],12:[]};
-  for(let n=0;n<NSIM;n++){if(tot[n]>=coste)r++;if(por[mx[n]])por[mx[n]].push(tot[n])}
-  o.rec=r/NSIM;o.premios=[10,11,12].map(k=>por[k].length?mediana(por[k]):0)}
+ const sueltas=modo=='premio'?sencillas(P,sim,max,S).sort((a,b)=>b.p10-a.p10||a.n-b.n).slice(0,1):[aMedida(P,max,Q)];
+ const l=[...sueltas,...multiple(P,max,S,B),...reducidas(P,sim,max,RED,S,B)],T=premios(sim,Q);
+ for(const o of l){const{tot,mx}=cobro(o,sim,T),coste=o.n*PRECIO;let r=0,a10=0,a11=0;const por={10:[],11:[],12:[]};
+  for(let n=0;n<NSIM;n++){if(tot[n]>=coste)r++;if(mx[n]>=10)a10++;if(mx[n]>=11)a11++;if(por[mx[n]])por[mx[n]].push(tot[n])}
+  o.rec=r/NSIM;o.p10=o.p10??a10/NSIM;o.p11=a11/NSIM;o.premios=[10,11,12].map(k=>por[k].length?mediana(por[k]):0)}
  const tope=Math.max(...l.map(o=>o.p10));
  const rec=l.filter(o=>o.p10>=tope-.005).sort((a,b)=>a.n-b.n)[0];
  return{lista:l.sort((a,b)=>b.p10-a.p10),rec}}

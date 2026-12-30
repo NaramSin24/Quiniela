@@ -41,7 +41,10 @@ h1{font-family:'Archivo',sans-serif;font-weight:900;text-transform:uppercase;col
 .op{display:block;width:100%;text-align:left;margin-top:8px}
 body button[id^=m-][aria-pressed=true]{background:#b4182d;color:#fff}
 body .op[aria-pressed=true]{border:2.5px solid #b4182d;background:#ffe9a3}
-.cols{font-family:ui-monospace,Menlo,monospace;font-size:13px;overflow-x:auto;white-space:pre;margin-top:8px}
+.bol{border-collapse:collapse;table-layout:fixed;width:100%;max-width:360px;margin:12px auto;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.bol caption{text-align:left;font-weight:700;padding-bottom:4px}.bol th{font-size:12px;color:var(--mu)}.bol th:first-child{width:24px}
+.bol td{height:27px;border:1px solid var(--li);background:#fffaf2}.bol td.x{background:#ffd23f}.bol tr:is(:nth-child(4),:nth-child(8),:nth-child(11)) td{border-bottom:3px solid var(--li)}
+.bol button{width:100%;padding:5px 0;border-width:0 0 1px;font-weight:700}.bol button[aria-pressed=true]{background:#0b6b3a;color:#fff}.bol td.ya{opacity:.2}
 details.inf>summary{color:var(--tx);font-weight:700;font-size:16px;margin:0}.inf>summary span{display:block;font-weight:400;color:var(--mu);font-size:14px}.inf a{color:var(--ac)}
 #fia table,#his table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:6px 0 4px}
 .inf :is(td,th){padding:5px 3px;border-bottom:1px solid var(--li);text-align:right;font-weight:400}.inf :is(td,th):first-child{text-align:left}.inf th{color:var(--mu);font-size:13px}.inf p{margin:6px 0 12px;font-size:14px}.inf tr.t>*{font-weight:700;color:var(--tx)}
@@ -91,7 +94,7 @@ function calc(){const P=J.m.slice(0,14).map(probs),n=P.filter(Boolean).length;
  clearTimeout(reloj);OPC=null;
  const gente=J.m.slice(0,14).map(x=>{const g=x.l.map(num),s=g[0]+g[1]+g[2];return g.every(v=>v>=0)&&s>0?g.map(v=>v/s):null}),hay=gente.filter(Boolean).length,modo=J.modo=='premio'&&hay==14?'premio':'mas';
  $('m-mas').setAttribute('aria-pressed',modo=='mas');$('m-premio').setAttribute('aria-pressed',modo=='premio');$('m-premio').disabled=hay<14;$('ley').hidden=!hay;
- $('mnota').textContent=hay<14?'«Mejor premio» se activa cuando estén los % de la gente.':modo=='premio'?'Pone signos, dobles y triples donde la gente juega menos de lo que valen. Aciertas algo menos y, si aciertas, sois menos a repartir. Es una estimación.':'Elige los signos más probables.';
+ $('mnota').textContent=hay<14?'«Mejor premio» se activa cuando estén los % de la gente.':modo=='premio'?'Pone signos, dobles y triples donde la gente juega menos de lo que valen. Aciertas algo menos y, si aciertas, sois menos a repartir. Es una estimación.':'Elige las columnas que más a menudo aciertan 11 o recuperan lo jugado.';
  if(n<14){$('res').innerHTML=`Faltan <b>${14-n}</b> partidos para recomendarte una apuesta.`}
  else{$('res').textContent='Calculando…';reloj=setTimeout(()=>{const q=P.map(r=>r.p);OPC=opciones(q,Math.max(1.5,num($('bud').value)||1.5),RED,gente,modo);OPC.P=q;OPC.gente=hay;OPC.modo=modo;resultado()},350)}
  const x=J.m[14],e=D.p[x.h+'|'+x.a],G=['0','1','2','M'];
@@ -102,19 +105,28 @@ function valor(i,k,p){const g=J.m[i].l.map(num),t=g[0]+g[1]+g[2];if(!g.every(v=>
 function pintar(P,marca){P.forEach((r,i)=>{if(!r)return;$('o'+i).innerHTML=r.p.map((p,k)=>`<div class="s ${marca[i].includes(k)?'on':''}"><i>${S[k]}</i><span>${pc(p)}</span>${valor(i,k,p)}</div>`).join('')})}
 const uno=x=>x>0?'1 de cada '+Math.max(1,Math.round(1/x)).toLocaleString('es-ES'):'—',eur=x=>x.toFixed(2).replace('.',',')+' €';
 const veces=x=>x>.995?'casi siempre':x<.01?uno(x):Math.round(x*100)+' de cada 100';
+// Columnas sueltas, repartidas en boletos como el de papel. En amarillo, los signos distintos del que más se repite en su fila.
+// Las que se tachan al copiarlas se recuerdan (J.he) por si el móvil recarga la página
+const marcadas=c=>{const k=c.map(x=>x.join('')).join();if(!J.he||J.he.k!=k)J.he={k,c:[]};return J.he.c};
+function columnas(cols){const B=boletos(cols),ya=marcadas(cols);let n=0;
+ return `<p>${B.length>1?`Necesitas <b>${B.length} boletos</b> de apuestas sencillas.`:'Va en un boleto de apuestas <b>sencillas</b>.'} Marca cada columna tal cual, de arriba abajo. En amarillo, lo que cambia respecto al resto de la fila. Toca el número de una columna cuando ya la tengas marcada.</p>`
+ +B.map((b,x)=>{const a=n;n+=b.length;return `<table class="bol"><caption>${B.length>1?`Boleto ${x+1} de ${B.length} · `:''}${eur(b.length*PRECIO)}</caption><thead><tr><th></th>${b.map((_,c)=>`<th><button data-c="${a+c}" aria-pressed="${ya.includes(a+c)}" aria-label="Columna ${c+1} ya marcada">${c+1}</button></th>`).join('')}</tr></thead><tbody>`
+  +[...Array(14).keys()].map(i=>{const v=[0,1,2].map(k=>b.filter(c=>c[i]==k).length),k=v.indexOf(Math.max(...v));return `<tr><th scope="row">${i+1}</th>${b.map((c,y)=>`<td class="k${a+y}${c[i]!=k?' x':''}${ya.includes(a+y)?' ya':''}">${S[c[i]]}</td>`).join('')}</tr>`}).join('')+'</tbody></table>'}).join('')
+ +`<p class="mu">${B.length>1?'Marca el pleno al 15 en cada boleto. ':''}En la lista de abajo, las casillas iluminadas son solo el signo más probable.</p>`}
 function resultado(){const l=OPC.lista,o=l.find(x=>x.id==elegida)||OPC.rec,P=OPC.P;
- let h='<b>Apuesta recomendada</b><div class="mu">'+(OPC.modo=='premio'?'Buscando premios más altos.':'Buscando llegar a 10 aciertos lo más a menudo posible.')+'</div>';
- h+=l.map(x=>`<button class="op" data-op="${x.id}" aria-pressed="${x.id==o.id}">${x.id==OPC.rec.id?'★ ':''}<b>${x.tipo}</b> · ${x.nombre} · ${eur(x.n*PRECIO)}<br>Recuperas lo jugado: <b>${veces(x.rec)}</b><br><small>10 o más: ${veces(x.p10)} · los 14: ${uno(x.p14)}</small></button>`).join('');
+ let h='<b>Apuesta recomendada</b><div class="mu">'+(OPC.modo=='premio'?'Buscando premios más altos.':'Buscando llegar a 11 aciertos y recuperar lo jugado lo más a menudo posible.')+'</div>';
+ h+=l.map(x=>`<button class="op" data-op="${x.id}" aria-pressed="${x.id==o.id}">${x.id==OPC.rec.id?'★ ':''}<b>${x.tipo}</b> · ${x.nombre} · ${eur(x.n*PRECIO)}<br>Recuperas lo jugado: <b>${veces(x.rec)}</b><br><small>10 o más: ${veces(x.p10)} · 11 o más: ${veces(x.p11)} · los 14: ${uno(x.p14)}</small></button>`).join('');
  h+=`<p>Premio estimado con esta apuesta: ${[10,11,12].map((k,i)=>`<b>${k}</b> aciertos, ${o.premios[i]?eur(o.premios[i]):'nada'}`).join(' · ')}.${OPC.gente<14?' Sin los % de la gente, la estimación es más floja.':''}</p>`;
  const nums=a=>a.map(i=>i+1).join(', ');
  if(o.id[0]=='r')h+=`<p>En el boleto, usa el bloque de <b>reducidas</b> (n.º ${+o.id.slice(1)+1}).${o.T.length?' Triples: partidos '+nums(o.T)+'.':''}${o.D.length?' Dobles: partidos '+nums(o.D)+'.':''} El resto, el signo marcado. Las casillas iluminadas no se juegan en todas sus combinaciones.</p>`;
  else if(o.id=='m')h+='<p>Marca en el boleto las casillas iluminadas.</p>';
- else h+='<p>Las casillas iluminadas son la columna 1. Estas son todas:</p><div class="cols">'+'N.º  '+o.cols.map((c,i)=>'C'+(i+1)).join(' ')+'\n'+P.map((p,i)=>String(i+1).padEnd(5)+o.cols.map(c=>S[c[i]].padEnd(2)).join(' ')).join('\n')+'</div>';
+ else h+=columnas(o.cols);
  const e=P.map((p,i)=>({i,k:p.indexOf(Math.max(...p)),q:Math.max(...p)})).sort((a,b)=>b.q-a.q).slice(0,8);
  h+=`<p class="mu">Aparte, Elige 8 (0,50 €): partidos ${e.slice().sort((a,b)=>a.i-b.i).map(x=>x.i+1+' ('+S[x.k]+')').join(', ')}. Acertar los 8: ${uno(e.reduce((t,x)=>t*x.q,1))}.</p><p class="mu">Con 10 aciertos el premio suele ser de pocos euros y a menudo menor que lo jugado.</p>`;
  $('res').innerHTML=h;pintar(P.map(p=>({p})),o.marca)}
 for(const m of['mas','premio'])$('m-'+m).onclick=()=>{J.modo=m;elegida=null;save();calc()};
-$('res').addEventListener('click',ev=>{const b=ev.target.closest('.op');if(b&&OPC){elegida=b.dataset.op;resultado()}});
+$('res').addEventListener('click',ev=>{const b=ev.target.closest('.op'),t=ev.target.closest('.bol button');if(b&&OPC){elegida=b.dataset.op;resultado()}
+ if(t){const c=+t.dataset.c,l=J.he.c,si=!l.includes(c);J.he.c=si?[...l,c]:l.filter(x=>x!=c);t.setAttribute('aria-pressed',si);document.querySelectorAll('.k'+c).forEach(e=>e.classList.toggle('ya',si));save()}});
 const save=()=>{J.b=$('bud').value;try{localStorage.setItem(K,JSON.stringify(J))}catch(e){}};
 document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(d.k){J.m[d.i][d.k][d.n]=t.value;J.m[d.i]['m'+d.k]=1;calc()}else if(t.id=='bud')calc();save()});
 document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;if(!d.t)return;const x=J.m[d.i];x[d.t]=t.value;const c=D.cuotas[x.h+'|'+x.a];x.o=c?c.map(String):['','',''];x.l=['','',''];delete x.mo;delete x.ml;save();draw()});

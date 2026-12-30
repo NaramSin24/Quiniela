@@ -22,6 +22,22 @@ Para repetirla (Python 3.12):
     python validar.py      # repite solo la prueba y muestra la tabla completa
     python validar.py partidos.csv   # y guarda además el pronóstico de cada partido
 
+## Qué apuesta recomienda
+
+Compara apuestas múltiples, las reducidas oficiales y, en «Acertar más», **columnas a medida**: apuestas sencillas elegidas una a una para que, juntas, lleguen a 11 aciertos lo más a menudo posible y, con la mitad de peso, cobren al menos lo jugado. Empiezan todas en los favoritos y cada una se cambia por su mejor vecina mientras aporte algo que las demás no cubren. Hasta 32 columnas (24 €), 8 por boleto.
+
+Frente a la mejor sencilla, múltiple o reducida por el mismo dinero, de cada 100 jornadas (cálculo exacto en 56 jornadas, si las cuotas aciertan):
+
+| Gasto | 10 o más aciertos | 11 o más | Recuperas lo jugado |
+|---|---|---|---|
+| 6 € | de 28,1 a 30,5 | de 11,6 a 12,4 | de 9,0 a 9,9 |
+| 12 € | de 35,7 a 41,1 | de 16,0 a 18,2 | de 8,7 a 10,0 |
+| 18 € | de 41,5 a 48,0 | de 19,9 a 22,4 | de 8,8 a 9,7 |
+
+A la larga se sigue perdiendo dinero: vuelve alrededor de la mitad de lo jugado.
+
+**Premios estimados.** Salen de cuánta gente acertaría lo mismo según los % jugados. No todos juegan igual: se supone que un 62 % reparte algo más los signos y un 38 % va más a los favoritos. Esos valores se ajustaron con los acertantes reales de 18 jornadas de 2026-27 y bajan el error un 30 % en jornadas no usadas para el ajuste.
+
 ## Historial real
 
 Antes de cada jornada, `historial.json` guarda el pronóstico y la apuesta que recomienda la app para 12 €. Cuando se ha jugado, se compara con el resultado y los premios oficiales, y la app lo muestra en «Historial real». Una vez empezado el primer partido, lo guardado no se puede cambiar: `comprobar.py` lo vigila y el historial de cambios del repositorio deja la fecha.
