@@ -49,8 +49,10 @@ details.inf>summary{color:var(--tx);font-weight:700;font-size:16px;margin:0}.inf
 #fia table,#his table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:6px 0 4px}
 .inf :is(td,th){padding:5px 3px;border-bottom:1px solid var(--li);text-align:right;font-weight:400}.inf :is(td,th):first-child{text-align:left}.inf th{color:var(--mu);font-size:13px}.inf p{margin:6px 0 12px;font-size:14px}.inf tr.t>*{font-weight:700;color:var(--tx)}
 .s em{font-style:normal;font-size:11px;color:#94575a}.s em.al{color:#0b6b3a;font-weight:700}.s em.ba{color:#b4182d;font-weight:700}#ley{font-size:13px;margin:10px 0 0}#ley .al{color:#0b6b3a}#ley .ba{color:#b4182d}
+#avi b{display:block}#avi.buena{background:#dff0df;border-color:#0b6b3a;color:#0b3d22}#avi.floja{background:#fbe3df;border-color:#b4182d}.inf th small{display:block;font-size:11px}
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;900&display=swap"></head><body><main>
 <h1>Quiniela estadística</h1><small id="info"></small>
+<div id="avi" class="c" hidden></div>
 <div class="c"><div class="r"><span class="l">Gasto máx.</span><input id="bud" type="number" inputmode="decimal" step="0.75" min="1.5" value="6"><span class="l">euros</span></div><div class="r"><button id="m-mas">Acertar más</button><button id="m-premio">Mejor premio</button></div><div id="mnota" class="mu"></div></div>
 <div class="r"><button id="upd">↻ Actualizar datos</button><button id="key" style="flex:0 0 auto" aria-label="Clave de GitHub">⚙︎</button></div>
 <div id="msg" class="mu" role="status"></div>
@@ -94,7 +96,7 @@ function calc(){const P=J.m.slice(0,14).map(probs),n=P.filter(Boolean).length;
  clearTimeout(reloj);OPC=null;
  const gente=J.m.slice(0,14).map(x=>{const g=x.l.map(num),s=g[0]+g[1]+g[2];return g.every(v=>v>=0)&&s>0?g.map(v=>v/s):null}),hay=gente.filter(Boolean).length,modo=J.modo=='premio'&&hay==14?'premio':'mas';
  $('m-mas').setAttribute('aria-pressed',modo=='mas');$('m-premio').setAttribute('aria-pressed',modo=='premio');$('m-premio').disabled=hay<14;$('ley').hidden=!hay;
- $('mnota').textContent=hay<14?'«Mejor premio» se activa cuando estén los % de la gente.':modo=='premio'?'Pone signos, dobles y triples donde la gente juega menos de lo que valen. Aciertas algo menos y, si aciertas, sois menos a repartir. Es una estimación.':'Elige las columnas que más a menudo aciertan 11 o recuperan lo jugado.';
+ $('mnota').textContent=hay<14?'«Mejor premio» se activa cuando estén los % de la gente.':modo=='premio'?'Elige columnas que la gente juega menos de lo que valen, para recuperar lo jugado más a menudo. Aciertas algo menos que en «Acertar más». Es una estimación.':'Elige las columnas que más a menudo aciertan 11 o recuperan lo jugado.';
  if(n<14){$('res').innerHTML=`Faltan <b>${14-n}</b> partidos para recomendarte una apuesta.`}
  else{$('res').textContent='Calculando…';reloj=setTimeout(()=>{const q=P.map(r=>r.p);OPC=opciones(q,Math.max(1.5,num($('bud').value)||1.5),RED,gente,modo);OPC.P=q;OPC.gente=hay;OPC.modo=modo;resultado()},350)}
  const x=J.m[14],e=D.p[x.h+'|'+x.a],G=['0','1','2','M'];
@@ -114,7 +116,7 @@ function columnas(cols){const B=boletos(cols),ya=marcadas(cols);let n=0;
   +[...Array(14).keys()].map(i=>{const v=[0,1,2].map(k=>b.filter(c=>c[i]==k).length),k=v.indexOf(Math.max(...v));return `<tr><th scope="row">${i+1}</th>${b.map((c,y)=>`<td class="k${a+y}${c[i]!=k?' x':''}${ya.includes(a+y)?' ya':''}">${S[c[i]]}</td>`).join('')}</tr>`}).join('')+'</tbody></table>'}).join('')
  +`<p class="mu">${B.length>1?'Marca el pleno al 15 en cada boleto. ':''}En la lista de abajo, las casillas iluminadas son solo el signo más probable.</p>`}
 function resultado(){const l=OPC.lista,o=l.find(x=>x.id==elegida)||OPC.rec,P=OPC.P;
- let h='<b>Apuesta recomendada</b><div class="mu">'+(OPC.modo=='premio'?'Buscando premios más altos.':'Buscando llegar a 11 aciertos y recuperar lo jugado lo más a menudo posible.')+'</div>';
+ let h='<b>Apuesta recomendada</b><div class="mu">'+(OPC.modo=='premio'?'Buscando premios que compensen lo jugado.':'Buscando llegar a 11 aciertos y recuperar lo jugado lo más a menudo posible.')+'</div>';
  h+=l.map(x=>`<button class="op" data-op="${x.id}" aria-pressed="${x.id==o.id}">${x.id==OPC.rec.id?'★ ':''}<b>${x.tipo}</b> · ${x.nombre} · ${eur(x.n*PRECIO)}<br>Recuperas lo jugado: <b>${veces(x.rec)}</b><br><small>10 o más: ${veces(x.p10)} · 11 o más: ${veces(x.p11)} · los 14: ${uno(x.p14)}</small></button>`).join('');
  h+=`<p>Premio estimado con esta apuesta: ${[10,11,12].map((k,i)=>`<b>${k}</b> aciertos, ${o.premios[i]?eur(o.premios[i]):'nada'}`).join(' · ')}.${OPC.gente<14?' Sin los % de la gente, la estimación es más floja.':''}</p>`;
  const nums=a=>a.map(i=>i+1).join(', ');
@@ -162,15 +164,20 @@ $('upd').onclick=async()=>{const b=$('upd');b.disabled=true;
  <b>Sale el signo más probable</b><table>${cab(['','Cuotas','Modelo','A ciegas'])}${ac('Total',T)}${ac('Primera',V[1])}${ac('Segunda',V[2])}${fila(['Error (Brier)',dec(T.cuotas.brier,3),dec(T.modelo.brier,3),dec(T.medias.brier,3)])}</table><p class="mu">El error mide las probabilidades: cuanto más bajo, mejor. A ciegas es poner siempre 1 y, en el error, dar a cada signo su media.</p>
  <b>Lo que dice y lo que ocurre</b><table>${cab(['Tramo','Cuotas','Modelo'])}${C.cuotas.map(x=>{const y=C.modelo.find(z=>z[0]==x[0]);return fila([x[1]==1?'más de '+100*x[0]+' %':Math.round(100*x[0])+' a '+Math.round(100*x[1])+' %',por(x[2],x[3]),y?por(y[2],y[3]):'—'])}).join('')}</table><p class="mu">«64\u00a0→\u00a065\u00a0%»: cuando la app da un 64\u00a0%, ocurre el 65\u00a0% de las veces.</p>
  <a href="https://github.com/NaramSin24/Quiniela/blob/main/validar.py">Cómo se calcula</a>`}
+// ¿Buena jornada para jugar? Probabilidad de recuperar 12 € con la apuesta recomendada en «Acertar más» (historial.py).
+// Umbrales de 18 jornadas reales de 2026-27: el mejor tercio pasa del 8 % y el peor no llega al 6 %
+const nivel=r=>r==null?'':r>=.08?'buena':r<.06?'floja':'normal';
+if(D.jornada){const r=D.jornada.recupera,n=nivel(r),v=n&&`Con 12\u00a0€ recuperas lo jugado unas ${Math.round(100*r)} de cada 100 veces`,a=$('avi');a.hidden=false;a.className='c '+n;
+ a.innerHTML={buena:`<b>Buena jornada para jugar</b>${v}; lo normal son 7.`,normal:`<b>Jornada normal</b>${v}. En las buenas son 8 o más.`,floja:`<b>Jornada floja</b>${v}; lo normal son 7. Para perder menos, mejor espera a otra.`,'':'<b>¿Buena jornada para jugar?</b>Se sabrá cuando se publiquen los % de la gente.'}[n]}
 // Historial real (historial.py): lo que se guardó antes de cada jornada y lo que pasó
 {const H=D.historial,R=H.filter(x=>'v' in x),e2=v=>v.toFixed(2).replace('.',',').replace(',00','')+'\u00a0€',suma=(l,f)=>l.reduce((t,x)=>t+f(x),0),M=['mas','premio'];
  const tr=(c,t)=>`<tr${t?' class="t"':''}>`+c.map((x,i)=>i?`<td>${x}</td>`:`<th scope="row">${x}</th>`).join('')+'</tr>',con=m=>R.filter(x=>x.a[m]),g=m=>suma(con(m),x=>x.a[m].g),c=m=>suma(con(m),x=>x.a[m].c);
  $('his').children[0].innerHTML='Historial real <span>'+(R.length?`${R.length} jornada${R.length>1?'s':''} · gastado ${e2(g('mas'))} · cobrado ${e2(c('mas'))}`:H.length?`Empieza con la jornada ${H[H.length-1].n}`:'Todavía no hay jornadas guardadas')+'</span>';
  $('his').children[1].innerHTML=`<p class="mu">El pronóstico y la apuesta recomendada para 12\u00a0€ se guardan antes del primer partido. Después se comparan con el resultado y los premios oficiales.</p>`+(H.length?`<table><tr>${['Jornada','Favoritos','Acertar más','Mejor premio'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr>`
- +H.slice(0,12).map(x=>tr([x.n,'v' in x?x.v+' de 14':'sin jugar',...M.map(m=>{const a=x.a[m];return !a?'—':'n' in a?`${a.n} · ${e2(a.c)}`:a.t})])).join('')
+ +H.slice(0,12).map(x=>tr([x.n+(x.q!=null?`<small>${nivel(x.q)}</small>`:''),'v' in x?x.v+' de 14':'sin jugar',...M.map(m=>{const a=x.a[m];return !a?'—':'n' in a?`${a.n} · ${e2(a.c)}`:a.t})])).join('')
  +(R.length?tr(['Total',`${suma(R,x=>x.v)} de ${14*R.length}`,...M.map(m=>con(m).length?`${e2(c(m))} de ${e2(g(m))}`:'—')],1):'')+`</table><p class="mu">${R.length?`Favoritos: aciertos poniendo solo el signo más probable; lo esperado eran ${suma(R,x=>x.e).toFixed(1).replace('.',',')}. En las apuestas, aciertos de la mejor columna y lo cobrado.`:'Aquí verás los aciertos y lo cobrado cuando salgan los premios.'}</p>`:'')}
 $('of').hidden=!D.jornada;$('of').onclick=()=>{cargar(true);save();draw()};
 $('bud').value=J.b;cargar();save();
 const dia=f=>f.split('-').reverse().join('/');
-$('info').textContent=(D.jornada?`Jornada ${D.jornada.n} · ${dia(D.jornada.fecha)} · `:'')+`Datos hasta el ${dia(D.ultimo)}`;draw();
+$('info').textContent=(D.jornada?`Jornada ${D.jornada.n} · ${dia(D.jornada.fecha)} · `:'')+`Datos hasta el ${dia(D.ultimo)}`+(D.jornada?` · Cuotas de ${D.jornada.m.filter(x=>D.cuotas[x.h+'|'+x.a]).length} de 15 partidos`+(D.hora_cuotas?` (${new Date(D.hora_cuotas).toLocaleString('es-ES',{weekday:'long',hour:'2-digit',minute:'2-digit'})})`:''):'');draw();
 </script></body></html>

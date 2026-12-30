@@ -7,6 +7,7 @@ Web para el móvil que calcula la probabilidad de 1, X y 2, recomienda una apues
 ## De dónde salen los pronósticos
 
 - **Con cuotas**, de las cuotas medias de las casas de apuestas, quitando su margen sin infravalorar al favorito.
+- **Las cuotas** son las de última hora de [The Odds API](https://the-odds-api.com/), que cubre también Champions, Copa y selecciones, y si no las hay, las de football-data. Cuanto más cerca del partido, mejor predicen: en 6.275 partidos, las de cierre fallan menos que las del viernes.
 - **Sin cuotas**, de un modelo de goles: dos regresiones de Poisson (goles del local y del visitante) con la corrección de Dixon-Coles. Las variables son la diferencia de Elo, la división, el descanso y las medias recientes de goles, goles esperados, tiros a puerta, córners y puntos, en total, en casa o fuera y en los últimos cinco partidos. En las seis últimas jornadas de liga cuenta también si un equipo se juega algo (descenso, Europa o ascenso) y el otro no.
 
 Se probó a mezclar las cuotas con el modelo y a usar *gradient boosting*, Pi-Ratings, ataque y defensa por equipo, un modelo por división o calibración posterior: ninguna mejoró de forma apreciable.
@@ -24,9 +25,9 @@ Para repetirla (Python 3.12):
 
 ## Qué apuesta recomienda
 
-Compara apuestas múltiples, las reducidas oficiales y, en «Acertar más», **columnas a medida**: apuestas sencillas elegidas una a una para que, juntas, lleguen a 11 aciertos lo más a menudo posible y, con la mitad de peso, cobren al menos lo jugado. Empiezan todas en los favoritos y cada una se cambia por su mejor vecina mientras aporte algo que las demás no cubren. Hasta 32 columnas (24 €), 8 por boleto.
+Compara apuestas múltiples, las reducidas oficiales y **columnas a medida**: apuestas sencillas elegidas una a una para que, juntas, lleguen a 11 aciertos lo más a menudo posible y, con la mitad de peso, cobren al menos lo jugado. Empiezan todas en los favoritos y cada una se cambia por su mejor vecina mientras aporte algo que las demás no cubren. Hasta 32 columnas (24 €), 8 por boleto. En «Mejor premio» se afinan pensando solo en recuperar lo jugado: con 12 €, de 9,9 a 11,6 de cada 100 jornadas.
 
-Frente a la mejor sencilla, múltiple o reducida por el mismo dinero, de cada 100 jornadas (cálculo exacto en 56 jornadas, si las cuotas aciertan):
+En «Acertar más», frente a la mejor sencilla, múltiple o reducida por el mismo dinero, de cada 100 jornadas (cálculo exacto en 56 jornadas, si las cuotas aciertan):
 
 | Gasto | 10 o más aciertos | 11 o más | Recuperas lo jugado |
 |---|---|---|---|
@@ -37,6 +38,10 @@ Frente a la mejor sencilla, múltiple o reducida por el mismo dinero, de cada 10
 A la larga se sigue perdiendo dinero: vuelve alrededor de la mitad de lo jugado.
 
 **Premios estimados.** Salen de cuánta gente acertaría lo mismo según los % jugados. No todos juegan igual: se supone que un 62 % reparte algo más los signos y un 38 % va más a los favoritos. Esos valores se ajustaron con los acertantes reales de 18 jornadas de 2026-27 y bajan el error un 30 % en jornadas no usadas para el ajuste.
+
+## ¿Buena jornada para jugar?
+
+La probabilidad de recuperar lo jugado cambia mucho de una jornada a otra. La app la calcula con la apuesta recomendada para 12 € y la clasifica como buena (8 % o más), normal o floja (menos del 6 %). En 18 jornadas reales de 2026-27, en el mejor tercio vuelven unos 57 céntimos por euro y en el peor 39. Las mejores no son las más fáciles: cuando ganan todos los favoritos hay muchos acertantes y el premio es mínimo. El historial guarda el aviso de cada jornada para comprobar si acierta.
 
 ## Historial real
 
@@ -52,12 +57,17 @@ Bajo cada signo, cuando se conocen los % de la gente, aparece la probabilidad de
 |---|---|
 | `modelo.py` | Datos, variables, modelo de goles y cuotas. Lo usan la app y la prueba |
 | `jornada.py` | Partidos de la próxima jornada, % jugado y ligas extranjeras |
+| `cuotas.py` | Cuotas de última hora de los partidos de la jornada (The Odds API) |
 | `validar.py` | Prueba histórica |
 | `historial.py`, `apostar.js` | Historial real: guarda cada jornada y la compara con el resultado |
 | `build.py` | Genera `index.html` a partir de `plantilla.html` y `apuestas.js` |
 | `comprobar.py` | Controles antes de publicar |
 | `reducidas.json` | Combinaciones reducidas oficiales |
 
-La acción **Actualizar datos** lo ejecuta todo los martes y viernes, o a mano desde la app o la pestaña Actions. Si `comprobar.py` encuentra algo raro (descarga incompleta, probabilidades imposibles, un cambio brusco, un historial alterado), no publica nada y la web se queda como estaba.
+La acción **Actualizar datos** lo ejecuta todo cada mañana y los martes y viernes por la tarde, o a mano desde la app o la pestaña Actions. Si `comprobar.py` encuentra algo raro (descarga incompleta, probabilidades imposibles, un cambio brusco, un historial alterado), no publica nada y la web se queda como estaba.
+
+### Clave de las cuotas
+
+Es opcional. Se crea gratis en [the-odds-api.com](https://the-odds-api.com/) y se guarda en Settings > Secrets and variables > Actions con el nombre `ODDS_API_KEY`. No aparece en la web ni en el código. Cada actualización gasta entre 2 y 5 créditos de los 500 al mes.
 
 Datos: [football-data.co.uk](https://football-data.co.uk/) y [quinielafutbol.info](https://www.quinielafutbol.info/) (no oficial).

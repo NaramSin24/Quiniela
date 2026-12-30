@@ -2,9 +2,11 @@ name: Actualizar datos
 on:
   schedule:
     - cron: '23 16 * * 2,5'   # martes y viernes por la tarde
+    - cron: '17 9 * * *'      # cada mañana: cuotas recientes antes de que cierre la jornada
   workflow_dispatch:
 permissions:
   contents: write
+concurrency: actualizar # de una en una, para que dos actualizaciones no choquen al guardar
 jobs:
   actualizar:
     runs-on: ubuntu-latest
@@ -16,6 +18,8 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python build.py      # descarga, calcula, repite la prueba histórica, apunta el historial y genera la web
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }} # opcional: clave gratuita de The Odds API
       - run: python comprobar.py  # si algo no cuadra, se para aquí y no se publica
       - run: |
           git config user.name "github-actions[bot]"

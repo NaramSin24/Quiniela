@@ -74,4 +74,4 @@ def cargar(modelos,equipos_es,pares,cuotas_todas):
         if k not in pares:print('sin modelo:',x['local'],'-',x['visitante'])
     ps=sorted(j['partidos'],key=lambda x:x['numero'])[:15]
     return {'id':f"{j['temporada']}-{j['jornada']}",'n':j['jornada'],'fecha':j['fecha'][:10],'m':res,
-            'inicio':min((p.get('fecha') or j['fecha'][:10]+'T00:00:00+01:00' for p in ps),key=datetime.datetime.fromisoformat),'oficial':[[p['local'],p['visitante']] for p in ps]},cuotas
+            'inicio':min((p.get('fecha') or j['fecha'][:10]+'T00:00:00+01:00' for p in ps),key=datetime.datetime.fromisoformat),'oficial':[[p['local'],p['visitante']] for p in ps],'horas':[p.get('fecha') for p in ps]},cuotas
