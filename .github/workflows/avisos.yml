@@ -1,0 +1,47 @@
+name: Avisos
+on:
+  workflow_run:             # después de cada actualización
+    workflows: [Actualizar datos]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '43 14 * * *'   # y cada tarde
+  workflow_dispatch:        # la app, al activar los avisos o al pedir uno de prueba
+    inputs:
+      suscripcion:
+        description: La dirección del móvil, cifrada por la app
+      prueba:
+        description: Un 1 para enviar un aviso de prueba a ese móvil
+permissions:
+  contents: write
+concurrency: actualizar # de una en una con las actualizaciones, para que no choquen al guardar
+jobs:
+  avisar:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      AVISOS: ${{ secrets.AVISOS }} # el código que da la app
+      SUSCRIPCION: ${{ inputs.suscripcion }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-avisos.txt
+      - name: Comprobar el código # avisos.js busca este nombre para explicar qué ha fallado
+        if: inputs.suscripcion
+        run: python avisos.py movil
+      - name: Enviar el aviso de prueba
+        if: inputs.prueba
+        run: python avisos.py prueba
+      - name: Enviar lo que toque
+        if: ${{ !inputs.prueba }}
+        run: python avisos.py
+      - name: Guardar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add avisos.json
+          git diff --cached --quiet || (git commit -m "Apunta los avisos" && git push)
