@@ -59,7 +59,7 @@ details.inf>summary{color:var(--tx);font-weight:700;font-size:16px;margin:0}.inf
 <div id="msg" class="mu" role="status"></div>
 <div id="cfg" hidden><div id="avs" class="c"></div><div class="c"><b>Actualizar con un toque</b><p class="mu">Pega una clave de GitHub con permiso «Actions: read and write» solo para el repositorio Quiniela. Se guarda en este móvil.</p>
 <div class="r"><input id="tok" type="password" autocomplete="off" placeholder="github_pat_…"><button id="tsave" style="flex:0 0 auto">Guardar</button></div>
-<div id="tsi" class="r" hidden><span class="mu">Hay una clave guardada.</span><button id="tcop" style="flex:0 0 auto">Copiar</button></div>
+<div id="tsi" class="r" hidden><span class="mu">Hay una clave guardada.</span><button id="tcop" style="flex:0 0 auto">Copiar</button><button id="tbor" style="flex:0 0 auto">Borrar</button></div>
 <div class="r"><a href="https://github.com/settings/personal-access-tokens/new">Crear clave</a><a href="https://github.com/NaramSin24/Quiniela/actions/workflows/actualizar.yml">Actualizar desde GitHub</a></div></div></div>
 <div id="res" class="c"></div>
 <p id="ley" class="mu" hidden><b class="al">▲</b> La gente lo juega menos de lo que vale: si sale, sois menos a repartir. <b class="ba">▼</b> Lo juega de más. 1,5 quiere decir que vale vez y media lo que se juega, no que sea más probable.</p><div id="list"></div>
@@ -283,15 +283,19 @@ const save=()=>{J.b=$('bud').value;try{localStorage.setItem(K,JSON.stringify(J))
 document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(d.k){J.m[d.i][d.k][d.n]=t.value;J.m[d.i]['m'+d.k]=1;calc()}else if(t.id=='bud')calc();save()});
 document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;if(d.gol){const x=J.m[14],g=[...pleno()];g[d.gol]=+t.value;J.p15={k:x.h+'|'+x.a,g};save();resultado();return}if(!d.t)return;const x=J.m[d.i];x[d.t]=t.value;const c=D.cuotas[x.h+'|'+x.a];x.o=c?c.map(String):['','',''];x.l=['','',''];delete x.mo;delete x.ml;save();draw()});
 $('clr').onclick=()=>{J.m.forEach(x=>Object.assign(x,{h:'',a:'',o:['','',''],l:['','','']}));save();draw()};
-const VER='d97b068f5088',REPO='https://api.github.com/repos/NaramSin24/Quiniela/actions/',TK='quiniela_token';
+const VER='1c72df1638f9',REPO='https://api.github.com/repos/NaramSin24/Quiniela/actions/',TK='quiniela_token';
 const tok=()=>{try{return localStorage.getItem(TK)||''}catch(e){return ''}},msg=t=>$('msg').textContent=t,wait=ms=>new Promise(r=>setTimeout(r,ms));
 let nueva='';
 async function check(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.json()).v;if(v&&v!==VER){nueva=v;$('new').hidden=false;return true}}catch(e){}return false}
 $('new').onclick=()=>{save();location.replace(location.pathname+'?v='+nueva)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();if(J.qr&&OPC&&OPC.lista)resultado()}}); // el código caduca al empezar la jornada
 check();
-$('key').onclick=()=>{$('cfg').hidden=!$('cfg').hidden};$('tsi').hidden=!tok();$('tcop').onclick=ev=>avCopiar(ev.target,tok());
-$('tsave').onclick=()=>{const v=$('tok').value.trim();try{v?localStorage.setItem(TK,v):localStorage.removeItem(TK);msg(v?'Clave guardada.':'Clave borrada.')}catch(e){msg('No se pudo guardar la clave.')}$('tok').value='';$('tsi').hidden=!tok();$('tcop').textContent='Copiar';$('cfg').hidden=!!av.fin||!avHay();avPintar()};
+$('key').onclick=()=>{$('cfg').hidden=!$('cfg').hidden;$('tbor').textContent='Borrar'};$('tsi').hidden=!tok();$('tcop').onclick=ev=>avCopiar(ev.target,tok());
+const cambiaClave=()=>{$('tok').value='';$('tsi').hidden=!tok();$('tcop').textContent='Copiar';$('tbor').textContent='Borrar';avPintar()};
+$('tsave').onclick=()=>{const v=$('tok').value.trim();if(!v){msg('Pega la clave antes de guardar.');return}
+ try{localStorage.setItem(TK,v);msg('Clave guardada.')}catch(e){msg('No se pudo guardar la clave.')}$('cfg').hidden=!!av.fin||!avHay();cambiaClave()};
+$('tbor').onclick=ev=>{if(ev.target.textContent!='¿Seguro?'){ev.target.textContent='¿Seguro?';return} // dos toques, para no borrarla sin querer
+ try{localStorage.removeItem(TK);msg('Clave borrada.')}catch(e){msg('No se pudo borrar la clave.')}cambiaClave()};
 const cab=()=>({Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json'});
 // Lanza un flujo de GitHub y espera a que acabe. Devuelve cómo ha ido, o nada si tarda demasiado
 async function lanzar(flujo,inputs){const u=REPO+'workflows/'+flujo,ult=async()=>{const q=await fetch(u+'/runs?event=workflow_dispatch&per_page=1',{headers:cab(),cache:'no-store'});return q.ok?(await q.json()).workflow_runs[0]||{}:null};
@@ -330,7 +334,8 @@ async function avMandar(s,prueba){const {p256dh,auth}=s.toJSON().keys,r=await la
  return av.priv?'GitHub no tiene este código. Repite los pasos 1 y 2 y vuelve a probar.':'El código guardado en GitHub ya no vale. <button data-av="otro">Crear otro</button>'}
 const AVS={
  // el permiso se pide lo primero: si no es justo al tocar el botón, el iPhone no lo pregunta
- async activar(b,otro){const p=await Notification.requestPermission();if(p!='granted'){avPintar('Sin tu permiso no se pueden enviar.');return}
+ async activar(b,otro){if(!tok()){avPintar('Primero pega tu clave de GitHub aquí abajo y pulsa «Guardar». Luego vuelve a tocar «Activar avisos».');return}
+  const p=await Notification.requestPermission();if(p!='granted'){avPintar('Sin tu permiso no se pueden enviar.');return}
   avPintar('Activando…');try{let c=otro?null:(await (await fetch('avisos.json?t='+Date.now(),{cache:'no-store'})).json()).clave,priv; // si GitHub ya tiene código, vale el mismo
    if(!c){const k=[await par(),await par()];c=[];priv=[];for(const x of k){c.push(a64(await pub(x)));priv.push((await cr.exportKey('jwk',x.privateKey)).d)}priv=priv.join('.')}
    avGuarda({id:av.id||[...crypto.getRandomValues(new Uint8Array(4))].map(x=>x.toString(16).padStart(2,'0')).join(''),pub:c,priv,otro});await avPedir();priv?avPintar():AVS.probar()}

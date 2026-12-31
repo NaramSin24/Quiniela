@@ -21,7 +21,8 @@ async function avMandar(s,prueba){const {p256dh,auth}=s.toJSON().keys,r=await la
  return av.priv?'GitHub no tiene este código. Repite los pasos 1 y 2 y vuelve a probar.':'El código guardado en GitHub ya no vale. <button data-av="otro">Crear otro</button>'}
 const AVS={
  // el permiso se pide lo primero: si no es justo al tocar el botón, el iPhone no lo pregunta
- async activar(b,otro){const p=await Notification.requestPermission();if(p!='granted'){avPintar('Sin tu permiso no se pueden enviar.');return}
+ async activar(b,otro){if(!tok()){avPintar('Primero pega tu clave de GitHub aquí abajo y pulsa «Guardar». Luego vuelve a tocar «Activar avisos».');return}
+  const p=await Notification.requestPermission();if(p!='granted'){avPintar('Sin tu permiso no se pueden enviar.');return}
   avPintar('Activando…');try{let c=otro?null:(await (await fetch('avisos.json?t='+Date.now(),{cache:'no-store'})).json()).clave,priv; // si GitHub ya tiene código, vale el mismo
    if(!c){const k=[await par(),await par()];c=[];priv=[];for(const x of k){c.push(a64(await pub(x)));priv.push((await cr.exportKey('jwk',x.privateKey)).d)}priv=priv.join('.')}
    avGuarda({id:av.id||[...crypto.getRandomValues(new Uint8Array(4))].map(x=>x.toString(16).padStart(2,'0')).join(''),pub:c,priv,otro});await avPedir();priv?avPintar():AVS.probar()}
