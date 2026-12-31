@@ -14,7 +14,8 @@ VENTAJA=.02   # lo que la cuota tiene que pagar de más sobre la justa
 PMIN=.25      # por debajo, resultados demasiado improbables: mucha racha mala y referencia poco fiable
 DIAS=4        # partidos que se miran
 RESERVA=120   # créditos del mes que se dejan para la quiniela
-SIN=('pinnacle','betfair_ex','matchbook','smarkets') # la referencia y los intercambios, que cobran comisión aparte
+SIN=('pinnacle','betfair_ex','matchbook','smarkets', # la referencia y los intercambios, que cobran comisión aparte
+     'onexbet','betanysports','betonlineag','mybookieag','gtbets','everygame') # sin licencia en España: su cuota no sirve de pista
 SIGNOS={'1x2':('1','X','2'),'ou':('Más de 2,5','Menos de 2,5')}
 SALIDA='valor.json';HIST='valor_historial.json'
 # nombres de football-data que no se parecen a los de The Odds API
