@@ -59,6 +59,7 @@ details.inf>summary{color:var(--tx);font-weight:700;font-size:16px;margin:0}.inf
 <div id="msg" class="mu" role="status"></div>
 <div id="cfg" hidden><div id="avs" class="c"></div><div class="c"><b>Actualizar con un toque</b><p class="mu">Pega una clave de GitHub con permiso «Actions: read and write» solo para el repositorio Quiniela. Se guarda en este móvil.</p>
 <div class="r"><input id="tok" type="password" autocomplete="off" placeholder="github_pat_…"><button id="tsave" style="flex:0 0 auto">Guardar</button></div>
+<div id="tsi" class="r" hidden><span class="mu">Hay una clave guardada.</span><button id="tcop" style="flex:0 0 auto">Copiar</button></div>
 <div class="r"><a href="https://github.com/settings/personal-access-tokens/new">Crear clave</a><a href="https://github.com/NaramSin24/Quiniela/actions/workflows/actualizar.yml">Actualizar desde GitHub</a></div></div></div>
 <div id="res" class="c"></div>
 <p id="ley" class="mu" hidden><b class="al">▲</b> La gente lo juega menos de lo que vale: si sale, sois menos a repartir. <b class="ba">▼</b> Lo juega de más. 1,5 quiere decir que vale vez y media lo que se juega, no que sea más probable.</p><div id="list"></div>
@@ -163,8 +164,8 @@ async function check(){try{const r=await fetch('version.json?t='+Date.now(),{cac
 $('new').onclick=()=>{save();location.replace(location.pathname+'?v='+nueva)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();if(J.qr&&OPC&&OPC.lista)resultado()}}); // el código caduca al empezar la jornada
 check();
-$('key').onclick=()=>{$('cfg').hidden=!$('cfg').hidden};
-$('tsave').onclick=()=>{const v=$('tok').value.trim();try{v?localStorage.setItem(TK,v):localStorage.removeItem(TK);msg(v?'Clave guardada.':'Clave borrada.')}catch(e){msg('No se pudo guardar la clave.')}$('tok').value='';$('cfg').hidden=!!av.fin||!avHay();avPintar()};
+$('key').onclick=()=>{$('cfg').hidden=!$('cfg').hidden};$('tsi').hidden=!tok();$('tcop').onclick=ev=>avCopiar(ev.target,tok());
+$('tsave').onclick=()=>{const v=$('tok').value.trim();try{v?localStorage.setItem(TK,v):localStorage.removeItem(TK);msg(v?'Clave guardada.':'Clave borrada.')}catch(e){msg('No se pudo guardar la clave.')}$('tok').value='';$('tsi').hidden=!tok();$('tcop').textContent='Copiar';$('cfg').hidden=!!av.fin||!avHay();avPintar()};
 const cab=()=>({Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json'});
 // Lanza un flujo de GitHub y espera a que acabe. Devuelve cómo ha ido, o nada si tarda demasiado
 async function lanzar(flujo,inputs){const u=REPO+'workflows/'+flujo,ult=async()=>{const q=await fetch(u+'/runs?event=workflow_dispatch&per_page=1',{headers:cab(),cache:'no-store'});return q.ok?(await q.json()).workflow_runs[0]||{}:null};
