@@ -149,7 +149,7 @@ def avisar():
     if not K or not e['moviles'] or not nuevas:print('avisos:',len(nuevas),'señales nuevas,',len(e['moviles']),'móviles');return
     titulo,texto=texto_aviso(nuevas,h);ok=False
     for x in e['moviles'].values():
-        try:r=avisos.enviar(K[0],avisos.abrir(x,K[1]),titulo,texto,'valor',86400,avisos.WEB+'#apuestas')
+        try:r=avisos.enviar(K[0],avisos.abrir(x,K[1]),titulo,texto,'apuestas',86400,avisos.WEB+'#apuestas')
         except Exception as ex:r=type(ex).__name__
         ok|=r=='ok'
         if r!='ok':print('::warning::No ha salido un aviso:',r)
