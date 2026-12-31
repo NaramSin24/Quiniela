@@ -66,7 +66,7 @@ def revisar_historial(h,h0,ahora):
     for i,e in h.items():
         if hora(e['guardado'])>=hora(e['inicio']):mal.append(f'Historial: la jornada {i} se guardó cuando ya había empezado.')
         if len(e['partidos'])!=14 or any(abs(sum(p[3:6])-1)>.005 for p in e['partidos']):mal.append(f'Historial: la jornada {i} no tiene bien sus 14 partidos.')
-        for m,a in e['apuestas'].items():
+        for m,a in [*e['apuestas'].items(),*e.get('tipos',{}).items()]:
             c=a['cols']
             if not c or len(set(c))<len(c) or len(c)*historial.PRECIO>historial.EUROS or any(len(x)!=14 or set(x)-set('1X2') for x in c):mal.append(f'Historial: la apuesta «{m}» de la jornada {i} no es válida.')
     return mal

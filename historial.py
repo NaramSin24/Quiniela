@@ -37,17 +37,20 @@ def guardar(h,web,ahora):
        'partidos':[[*o,f,*[round(v,4) for v in p]] for o,(f,p) in zip(j['oficial'],P)],
        'pleno':[*j['oficial'][14],*([cual(g[3:7]),cual(g[7:11])] if g else [None,None])],
        'apuestas':apostar([p for _,p in P],gente,['mas','premio'] if all(gente) else ['mas'])}
+    e['tipos']=e['apuestas'].pop('tipos')
     r=[a.pop('recupera') for a in e['apuestas'].values()]
     if all(gente):e['recupera']=r[0] # probabilidad de recuperar lo jugado: dice si es buena jornada. Sin los % de la gente no es fiable
     if not v or {k:x for k,x in v.items() if k!='guardado'}!=e:h[j['id']]={**e,'guardado':ahora.isoformat(timespec='minutes')}
 def comparar(e,signos,pleno,premios):
     """Aciertos y dinero de lo guardado. premios: {aciertos: euros por columna}."""
     fav=['1X2'[max(range(3),key=lambda k:p[3+k])] for p in e['partidos']];ok=pleno is not None and pleno==f"{e['pleno'][2]}-{e['pleno'][3]}";r={}
-    for modo,a in e['apuestas'].items():
+    def cobra(a):
         n=[sum(x==y for x,y in zip(c,signos)) for c in a['cols']]
         cobrado=sum(premios.get(k,0) for k in n if k>=10)+(premios.get(15,0) if max(n)==14 and ok else 0)
-        r[modo]={'aciertos':max(n),'cobrado':round(cobrado,2)}
-    return {'signos':''.join(signos),'pleno':pleno,'pleno_acertado':ok,'favoritos':sum(x==y for x,y in zip(fav,signos)),
+        return {'aciertos':max(n),'cobrado':round(cobrado,2)}
+    for modo,a in e['apuestas'].items():r[modo]=cobra(a)
+    t={'tipos':{k:cobra(a) for k,a in e['tipos'].items()}} if 'tipos' in e else {}
+    return {**t,'signos':''.join(signos),'pleno':pleno,'pleno_acertado':ok,'favoritos':sum(x==y for x,y in zip(fav,signos)),
             'esperados':round(sum(max(p[3:6]) for p in e['partidos']),2),'apuestas':r}
 def resolver(h,ahora):
     """Busca el resultado oficial de las jornadas guardadas que ya se han jugado."""
@@ -67,5 +70,6 @@ def resumen(h):
     for i,e in sorted(h.items(),key=lambda x:x[1]['inicio'],reverse=True):
         r=e.get('resultado');a={}
         for m,x in e['apuestas'].items():a[m]={'t':x['tipo'],'g':round(len(x['cols'])*PRECIO,2),**({'n':r['apuestas'][m]['aciertos'],'c':r['apuestas'][m]['cobrado']} if r else {})}
-        out.append({'n':e['n'],'f':e['fecha'],'a':a,**({'q':e['recupera']} if 'recupera' in e else {}),**({'v':r['favoritos'],'e':r['esperados']} if r else {})})
+        t={k:{'t':x['tipo'],'g':round(len(x['cols'])*PRECIO,2),'n':r['tipos'][k]['aciertos'],'c':r['tipos'][k]['cobrado']} for k,x in e.get('tipos',{}).items()} if r else {}
+        out.append({**({'t':t} if t else {}),'n':e['n'],'f':e['fecha'],'a':a,**({'q':e['recupera']} if 'recupera' in e else {}),**({'v':r['favoritos'],'e':r['esperados']} if r else {})})
     return out

@@ -35,13 +35,13 @@ function aMedida(P,max,Q,modo='mas'){const X=simular(P,54321),T=premios(X,Q),fav
 function boletos(cols){const b=Math.ceil(cols.length/POR_BOLETO),out=[];for(let i=0,a=0;i<b;i++){const z=a+Math.ceil((cols.length-a)/(b-i));out.push(cols.slice(a,z));a=z}return out}
 // B = reparto que decide dónde van dobles y triples: P al acertar más; por valor (S) al buscar premio
 const cob=(X,s)=>s.map((m,i)=>m.reduce((a,k)=>a+X[i][k],0));
-function multiple(P,max,S,B=P){
+function multiple(P,max,S,B=P,meta=10){
  let st=new Map([['0,0',{v:0,d:0,t:0,s:[]}]]);
  for(let i=0;i<14;i++){const nx=new Map(),o=orden(S[i]);
   for(const e of st.values())for(let n=1;n<=3;n++){const d=e.d+(n==2),t=e.t+(n==3);if(2**d*3**t>Math.min(max,31104))continue;
    const s=o.slice(0,n),v=e.v+Math.log(s.reduce((q,k)=>q+B[i][k],0)),key=d+','+t;if(!nx.has(key)||v>nx.get(key).v)nx.set(key,{v,d,t,s:[...e.s,s]})}st=nx}
- const p10=(X,s)=>{let dp=[1];cob(X,s).forEach(q=>{const w=Array(dp.length+1).fill(0);dp.forEach((v,h)=>{w[h]+=v*(1-q);w[h+1]+=v*q});dp=w});return dp.slice(10).reduce((a,b)=>a+b,0)};
- const all=[...st.values()].filter(e=>2**e.d*3**e.t>=2).map(e=>({id:'m',tipo:'Múltiple',nombre:[e.d&&e.d+(e.d>1?' dobles':' doble'),e.t&&e.t+(e.t>1?' triples':' triple')].filter(Boolean).join(' y '),n:2**e.d*3**e.t,orden:p10(B,e.s),p10:p10(P,e.s),p14:cob(P,e.s).reduce((a,b)=>a*b,1),marca:e.s.map(s=>[...s].sort())}));
+ const llega=(X,s,k)=>{let dp=[1];cob(X,s).forEach(q=>{const w=Array(dp.length+1).fill(0);dp.forEach((v,h)=>{w[h]+=v*(1-q);w[h+1]+=v*q});dp=w});return dp.slice(k).reduce((a,b)=>a+b,0)};
+ const all=[...st.values()].filter(e=>2**e.d*3**e.t>=2).map(e=>({id:'m',tipo:'Múltiple',nombre:[e.d&&e.d+(e.d>1?' dobles':' doble'),e.t&&e.t+(e.t>1?' triples':' triple')].filter(Boolean).join(' y '),n:2**e.d*3**e.t,orden:llega(B,e.s,meta),p10:llega(P,e.s,10),p14:cob(P,e.s).reduce((a,b)=>a*b,1),marca:e.s.map(s=>[...s].sort())}));
  all.sort((a,b)=>b.orden-a.orden||a.n-b.n);return all.slice(0,1)}
 function reducidas(P,sim,max,RED,S,B=P){const top=B.map(p=>Math.max(...p));
  const dudosos=[...Array(14).keys()].sort((a,b)=>top[a]-top[b]),out=[];
@@ -67,6 +67,9 @@ function premios(sim,Q){const T=Array.from({length:15},()=>new Float32Array(NSIM
    for(let k=10;k<15;k++)parte[k]+=w*dp[k]}
   for(let k=10;k<15;k++){const v=RECAUDA*REPARTO[k]/(N*parte[k]+1);T[k][n]=v>=MINIMO[k]?v:0}}
  return T}
+// Lo que cobraría una columna con los 14 si el resultado fuera justo ella: se calcula exacto, porque en la simulación salen tan pocas veces que la media bailaría
+const premio14=(c,Q)=>RECAUDA*REPARTO[14]/(RECAUDA/PRECIO*GENTE.reduce((t,[w,e])=>t+w*c.reduce((q,k,i)=>{const a=Q[i].map(v=>v**e);return q*a[k]/(a[0]+a[1]+a[2])},1),0)+1);
+const todas=o=>o.cols||o.marca.reduce((l,m)=>l.flatMap(c=>m.map(k=>[...c,k])),[[]]);
 const comb=(()=>{const c=[[1]];for(let n=1;n<15;n++){c[n]=[1];for(let k=1;k<=n;k++)c[n][k]=c[n-1][k-1]+(c[n-1][k]||0)}return c})();
 // Para cada resultado simulado: cuánto cobraría la apuesta y su mejor columna
 function cobro(o,sim,T){const tot=new Float32Array(NSIM),mx=new Uint8Array(NSIM),cuenta=new Float64Array(15);
@@ -83,11 +86,13 @@ function opciones(P,presupuesto,RED,gente,modo){const max=Math.max(2,Math.floor(
  const Q=P.map((p,i)=>{if(gente[i])return gente[i];const w=p.map(v=>v**1.5),t=w[0]+w[1]+w[2];return w.map(v=>v/t)});
  const S=modo=='premio'?P.map((p,i)=>p.map((v,k)=>v*Math.sqrt(v/Math.max(Q[i][k],.01)))):P;
  const B=modo=='premio'?S.map(p=>{const t=p[0]+p[1]+p[2];return p.map(v=>v/t)}):P;
- const l=[aMedida(P,max,Q,modo=='premio'?modo:'mas'),...multiple(P,max,S,B),...reducidas(P,sim,max,RED,S,B)],T=premios(sim,Q);
- for(const o of l){const{tot,mx}=cobro(o,sim,T),coste=o.n*PRECIO;let r=0,a10=0,a11=0;const por={10:[],11:[],12:[]};
-  for(let n=0;n<NSIM;n++){if(tot[n]>=coste)r++;if(mx[n]>=10)a10++;if(mx[n]>=11)a11++;if(por[mx[n]])por[mx[n]].push(tot[n])}
+ const l=[aMedida(P,max,Q,modo=='premio'?modo:'mas'),...multiple(P,max,S,B,modo=='premio'?10:META),...reducidas(P,sim,max,RED,S,B)],T=premios(sim,Q);
+ for(const o of l){const{tot,mx}=cobro(o,sim,T),coste=o.n*PRECIO;let r=0,a10=0,a11=0,suma=0;const por={10:[],11:[],12:[]};
+  for(let n=0;n<NSIM;n++){if(tot[n]>=coste)r++;if(mx[n]>=10)a10++;if(mx[n]>=11)a11++;if(por[mx[n]])por[mx[n]].push(tot[n]);suma+=tot[n]-(mx[n]==14?T[14][n]:0)}
+  // lo que vuelve de media por cada euro jugado (sin pleno al 15 ni botes)
+  o.media=(suma/NSIM+todas(o).reduce((t,c)=>t+p14(P,[c])*premio14(c,Q),0))/coste;
   o.rec=r/NSIM;o.p10=o.p10??a10/NSIM;o.p11=a11/NSIM;o.premios=[10,11,12].map(k=>por[k].length?mediana(por[k]):0)}
- // la recomendada es la más barata de las mejores: por aciertos o, buscando premio, por recuperar lo jugado
- const [v,margen]=modo=='premio'?['rec',.003]:['p10',.005],tope=Math.max(...l.map(o=>o[v]));
+ // la recomendada es la más barata de las mejores: por llegar a 11 o, buscando premio, por recuperar lo jugado
+ const [v,margen]=modo=='premio'?['rec',.003]:['p11',.005],tope=Math.max(...l.map(o=>o[v]));
  const rec=l.filter(o=>o[v]>=tope-margen).sort((a,b)=>a.n-b.n)[0];
  return{lista:l.sort((a,b)=>b[v]-a[v]),rec}}

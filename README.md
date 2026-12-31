@@ -46,6 +46,8 @@ Para repetirla (Python 3.12):
 
 Compara apuestas múltiples, las reducidas oficiales y **columnas a medida**: apuestas sencillas elegidas una a una para que, juntas, lleguen a 11 aciertos lo más a menudo posible y, con la mitad de peso, cobren al menos lo jugado. Empiezan todas en los favoritos y cada una se cambia por su mejor vecina mientras aporte algo que las demás no cubren. Hasta 32 columnas (24 €), 8 por boleto. En «Mejor premio» se afinan pensando solo en recuperar lo jugado: con 12 €, de 9,9 a 11,6 de cada 100 jornadas.
 
+Al acertar más, la estrella va a la apuesta que más veces llega a 11 (entre casi iguales, a la más barata); en «Mejor premio», a la que más recupera. Cada apuesta lleva etiquetas cuando gana a las demás en algo y dice cuánto vuelve de media por euro, sin el pleno al 15 ni los botes: los premios de 14 se calculan exactos y el resto, simulando.
+
 En «Acertar más», frente a la mejor sencilla, múltiple o reducida por el mismo dinero, de cada 100 jornadas (cálculo exacto en 56 jornadas, si las cuotas aciertan):
 
 | Gasto | 10 o más aciertos | 11 o más | Recuperas lo jugado |
@@ -68,7 +70,7 @@ La probabilidad de recuperar lo jugado cambia mucho de una jornada a otra. La ap
 
 ## Historial real
 
-Antes de cada jornada, `historial.json` guarda el pronóstico y la apuesta que recomienda la app para 12 €. Cuando se ha jugado, se compara con el resultado y los premios oficiales, y la app lo muestra en «Historial real». Una vez empezado el primer partido, lo guardado no se puede cambiar: `comprobar.py` lo vigila y el historial de cambios del repositorio deja la fecha.
+Antes de cada jornada, `historial.json` guarda el pronóstico, la apuesta que recomienda la app para 12 € y las de cada tipo, para comparar cuál devuelve más. Cuando se ha jugado, se compara con el resultado y los premios oficiales, y la app lo muestra en «Historial real». Una vez empezado el primer partido, lo guardado no se puede cambiar: `comprobar.py` lo vigila y el historial de cambios del repositorio deja la fecha.
 
 ## Avisos en el móvil
 

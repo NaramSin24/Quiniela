@@ -18,6 +18,7 @@ input{text-align:center;width:100%}.r span.l{flex:0 0 58px;font-size:13px;color:
 #res b{font-size:20px}
 body{--bg:#f6ead9;--card:#fffaf2;--tx:#3c1418;--mu:#94575a;--li:#d9777f;--ac:#b4182d;--on:#fff;--warn:#8a4b00;background:#f6ead9;font-family:'Archivo',system-ui,sans-serif;color:#3c1418;color-scheme:light}
 h1{font-family:'Archivo',sans-serif;font-weight:900;text-transform:uppercase;color:#b4182d;text-align:center;border-block:3px double #b4182d;padding:6px 0;margin-bottom:6px}
+.eti{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}.eti span{font-size:11px;font-weight:700;border:1px solid var(--ac);color:var(--ac);border-radius:2px;padding:1px 6px}
 .c{border-radius:0}:is(select,input,button){border-radius:2px}
 #list::before{content:'N.º   PARTIDO';display:flex;white-space:pre;background:#b4182d;color:#fff;font-weight:700;font-size:12px;letter-spacing:.08em;padding:6px 8px;margin-top:10px}
 #list>.c{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:6px;margin:0;padding:6px;border-width:0 1.5px 1px}
@@ -123,7 +124,6 @@ function columnas(cols){const B=boletos(cols),ya=marcadas(cols);let n=0;
  +`<p class="mu">${B.length>1?'Marca el pleno al 15 en cada boleto. ':''}En la lista de abajo, las casillas iluminadas son solo el signo más probable.</p>`}
 // Código QR de cada boleto, para que lo escaneen en la administración. Vale para cualquier apuesta: todas son columnas sencillas
 const TOPE=96,GOL=['0','1','2','M'];let boleto=0;
-const todas=o=>o.cols||o.marca.reduce((l,m)=>l.flatMap(c=>m.map(k=>[...c,k])),[[]]);
 function pleno(){const x=J.m[14],k=x.h+'|'+x.a,e=D.p[k];return J.p15&&J.p15.k==k?J.p15.g:e?[3,7].map(s=>{const a=e.slice(s,s+4);return a.indexOf(Math.max(...a))}):[1,1]}
 function codigo(o){const j=D.jornada,mu=t=>`<p class="w">${t}</p>`;
  if(!j||!j.m.every((p,i)=>J.m[i].h==p.h&&J.m[i].a==p.a))return mu('El código solo sale con los partidos de la jornada oficial. Pulsa «Volver a la jornada oficial».');
@@ -136,9 +136,21 @@ function codigo(o){const j=D.jornada,mu=t=>`<p class="w">${t}</p>`;
   +`<div class="r"><span class="d">${x.h}</span>${goles(0)}${goles(1)}<span>${x.a}</span></div><p class="mu">Pleno al 15 del boleto: puedes cambiarlo.</p>`
   +tabla(b,0,`${B.length>1?nom+' · ':''}${eur(b.length*PRECIO)}`)
   +`<p><b>Antes de irte</b>, comprueba en el resguardo que pone la jornada ${j.n}, estas columnas y el pleno. La primera vez, prueba con 1,50\u00a0€: si no lo lee, se marca a mano como siempre.</p><p class="mu">Séllalo antes del primer partido: ${new Date(j.inicio).toLocaleString('es-ES',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'})}.</p></div>`}
+const centimos=x=>x<.995?Math.round(100*x)+' céntimos':eur(x);
+// Etiquetas de cada apuesta. «La que más…» solo sale si gana con la cifra que se ve: con un empate no se pone
+function etiquetas(x,l,o){const gana=(f,mas=1)=>l.length>1&&l.every(y=>y==x||f(y)!=f(x)&&(y[mas]-x[mas])<0),t=[];
+ const mejor=(k,ver)=>l.length>1&&l.every(y=>y==x||x[k]>y[k]&&ver(x[k])!=ver(y[k]));
+ if(x.id==OPC.rec.id)t.push('★ Recomendada');
+ if(mejor('p11',veces))t.push('La que más acierta');
+ if(mejor('rec',veces))t.push('La que más recupera');
+ if(l.length>1&&l.every(y=>y==x||x.n<y.n))t.push('La más barata');
+ if(mejor('p14',uno))t.push('Para los 14');
+ if(x.id==o.id)t.push('✓ Seleccionada');
+ return t.length?`<span class="eti">${t.map(e=>`<span>${e}</span>`).join('')}</span>`:''}
 function resultado(){const l=OPC.lista,o=l.find(x=>x.id==elegida)||OPC.rec,P=OPC.P;
  let h='<b>Apuesta recomendada</b><div class="mu">'+(OPC.modo=='premio'?'Buscando premios que compensen lo jugado.':'Buscando llegar a 11 aciertos y recuperar lo jugado lo más a menudo posible.')+'</div>';
- h+=l.map(x=>`<button class="op" data-op="${x.id}" aria-pressed="${x.id==o.id}">${x.id==OPC.rec.id?'★ ':''}<b>${x.tipo}</b> · ${x.nombre} · ${eur(x.n*PRECIO)}<br>Recuperas lo jugado: <b>${veces(x.rec)}</b><br><small>10 o más: ${veces(x.p10)} · 11 o más: ${veces(x.p11)} · los 14: ${uno(x.p14)}</small></button>`).join('');
+ h+=l.map(x=>`<button class="op" data-op="${x.id}" aria-pressed="${x.id==o.id}">${etiquetas(x,l,o)}<b>${x.tipo}</b> · ${x.nombre} · ${eur(x.n*PRECIO)}<br>Recuperas lo jugado: <b>${veces(x.rec)}</b><br><small>De cada euro vuelven de media ${centimos(x.media)}<br>10 o más: ${veces(x.p10)} · 11 o más: ${veces(x.p11)} · los 14: ${uno(x.p14)}</small></button>`).join('');
+ h+=`<p class="mu">«De media» cuenta también premios grandes que casi nunca tocan, así que lo normal es que vuelva menos. No incluye el pleno al 15 ni los botes.</p>`;
  h+=`<p>Premio estimado con esta apuesta: ${[10,11,12].map((k,i)=>`<b>${k}</b> aciertos, ${o.premios[i]?eur(o.premios[i]):'nada'}`).join(' · ')}.${OPC.gente<14?' Sin los % de la gente, la estimación es más floja.':''}</p>`;
  const nums=a=>a.map(i=>i+1).join(', ');
  h+=`<div class="r"><span class="l">Sellar</span>${['A mano','Código QR'].map((n,i)=>`<button data-como="${i}" aria-pressed="${!!J.qr==!!i}">${n}</button>`).join('')}</div>`;
@@ -204,9 +216,14 @@ if(D.jornada){const r=D.jornada.recupera,n=nivel(r),v=n&&`Con 12\u00a0€ recupe
 {const H=D.historial,R=H.filter(x=>'v' in x),e2=v=>v.toFixed(2).replace('.',',').replace(',00','')+'\u00a0€',suma=(l,f)=>l.reduce((t,x)=>t+f(x),0),M=['mas','premio'];
  const tr=(c,t)=>`<tr${t?' class="t"':''}>`+c.map((x,i)=>i?`<td>${x}</td>`:`<th scope="row">${x}</th>`).join('')+'</tr>',con=m=>R.filter(x=>x.a[m]),g=m=>suma(con(m),x=>x.a[m].g),c=m=>suma(con(m),x=>x.a[m].c);
  $('his').children[0].innerHTML='Historial real <span>'+(R.length?`${R.length} jornada${R.length>1?'s':''} · gastado ${e2(g('mas'))} · cobrado ${e2(c('mas'))}`:H.length?`Empieza con la jornada ${H[H.length-1].n}`:'Todavía no hay jornadas guardadas')+'</span>';
+ // Los cuatro tipos de apuesta, cada uno con sus 12 € como mucho: cuál ha devuelto más en la práctica
+ const tipos=()=>{const T={};for(const x of R)for(const[k,a]of Object.entries(x.t||{})){const t=T[k]||(T[k]={t:a.t,j:0,g:0,c:0,m:0});t.j++;t.g+=a.g;t.c+=a.c;t.m=Math.max(t.m,a.n)}
+  const f=Object.values(T).sort((a,b)=>a.t.localeCompare(b.t));
+  return '<b>Por tipo de apuesta</b>'+(f.length?`<table><tr>${['Apuesta','Jornadas','Gastado','Cobrado','Máx.'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr>${f.map(x=>tr([x.t,x.j,e2(x.g),e2(x.c),x.m])).join('')}</table><p class="mu">«Máx.» es lo más que ha acertado una de sus columnas. Con pocas jornadas manda la suerte.</p>`
+   :'<p class="mu">Se guardan las cuatro antes de cada jornada. La comparación saldrá con los primeros resultados.</p>')};
  $('his').children[1].innerHTML=`<p class="mu">El pronóstico y la apuesta recomendada para 12\u00a0€ se guardan antes del primer partido. Después se comparan con el resultado y los premios oficiales.</p>`+(H.length?`<table><tr>${['Jornada','Favoritos','Acertar más','Mejor premio'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr>`
  +H.slice(0,12).map(x=>tr([x.n+(x.q!=null?`<small>${nivel(x.q)}</small>`:''),'v' in x?x.v+' de 14':'sin jugar',...M.map(m=>{const a=x.a[m];return !a?'—':'n' in a?`${a.n} · ${e2(a.c)}`:a.t})])).join('')
- +(R.length?tr(['Total',`${suma(R,x=>x.v)} de ${14*R.length}`,...M.map(m=>con(m).length?`${e2(c(m))} de ${e2(g(m))}`:'—')],1):'')+`</table><p class="mu">${R.length?`Favoritos: aciertos poniendo solo el signo más probable; lo esperado eran ${suma(R,x=>x.e).toFixed(1).replace('.',',')}. En las apuestas, aciertos de la mejor columna y lo cobrado.`:'Aquí verás los aciertos y lo cobrado cuando salgan los premios.'}</p>`:'')}
+ +(R.length?tr(['Total',`${suma(R,x=>x.v)} de ${14*R.length}`,...M.map(m=>con(m).length?`${e2(c(m))} de ${e2(g(m))}`:'—')],1):'')+`</table>`+tipos()+`<p class="mu">${R.length?`Favoritos: aciertos poniendo solo el signo más probable; lo esperado eran ${suma(R,x=>x.e).toFixed(1).replace('.',',')}. En las apuestas, aciertos de la mejor columna y lo cobrado.`:'Aquí verás los aciertos y lo cobrado cuando salgan los premios.'}</p>`:'')}
 $('of').hidden=!D.jornada;$('of').onclick=()=>{cargar(true);save();draw()};
 $('bud').value=J.b;cargar();save();
 const dia=f=>f.split('-').reverse().join('/');
