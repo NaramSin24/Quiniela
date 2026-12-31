@@ -87,6 +87,14 @@ Se activan en ⚙︎ > «Activar avisos». En el iPhone solo funcionan si la app
 
 Bajo cada signo, cuando se conocen los % de la gente, aparece la probabilidad del signo dividida entre lo que lo juega la gente. Con ▲ (1,2 o más) la gente lo juega menos de lo que vale y, si sale, hay menos acertantes a repartir. Con ▼ (0,85 o menos), más. No indica que el signo sea más probable. Solo se destaca en signos con un 15 % de probabilidad o más, porque en los muy improbables la estimación es poco fiable.
 
+## Apuestas de valor
+
+La pestaña «Apuestas» mira LaLiga, Premier, Bundesliga y Ligue 1. Toma como referencia Pinnacle sin su margen y da a cada resultado una **cuota mínima**, un 2 % por encima de la justa. Es señal cuando alguna casa la paga y el resultado tiene al menos un 25 % de probabilidad. La app no apuesta ni entra en ninguna casa: la mínima se compara a mano.
+
+`valor.py` lee las cuotas una vez al día (acción **Apuestas de valor**), guarda cada señal en `valor_historial.json` y la compara con el resultado y con la última lectura anterior al partido. Gasta como mucho 8 créditos al día y deja 120 al mes para la quiniela. Necesita el secreto `ODDS_API_KEY`.
+
+`python estudio.py` repite la prueba histórica. En las tres variantes el margen de error es mayor que la ganancia: no está demostrado que se gane dinero.
+
 ## Archivos
 
 | Archivo | Qué hace |
@@ -94,6 +102,7 @@ Bajo cada signo, cuando se conocen los % de la gente, aparece la probabilidad de
 | `modelo.py` | Datos, variables, modelo de goles y cuotas. Lo usan la app y la prueba |
 | `jornada.py` | Partidos de la próxima jornada, % jugado y ligas extranjeras |
 | `cuotas.py` | Cuotas de última hora de los partidos de la jornada (The Odds API) |
+| `valor.py`, `valor.js`, `estudio.py` | Apuestas de valor: señales, pestaña de la app y prueba histórica |
 | `copas.py` | Qué partidos pueden tener prórroga |
 | `validar.py` | Prueba histórica |
 | `historial.py`, `apostar.js` | Historial real: guarda cada jornada y la compara con el resultado |

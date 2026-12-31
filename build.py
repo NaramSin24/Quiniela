@@ -64,7 +64,7 @@ if jor:
     jor['recupera']=h.get(jor['id'],{}).get('recupera')
     if frescas:data['hora_cuotas']=ahora.isoformat(timespec='minutes')
 lee=lambda f:open(f,encoding='utf-8').read()
-tpl=lee('plantilla.html').replace('/*APUESTAS*/',lee('apuestas.js')).replace('/*QR*/',lee('qr.js')).replace('/*AVISOS*/',lee('avisos.js')).replace('__RED__',lee('reducidas.json'));js=json.dumps(data,separators=(',',':'),sort_keys=True)
+tpl=lee('plantilla.html').replace('/*APUESTAS*/',lee('apuestas.js')).replace('/*QR*/',lee('qr.js')).replace('/*AVISOS*/',lee('avisos.js')).replace('/*VALOR*/',lee('valor.js')).replace('__RED__',lee('reducidas.json'));js=json.dumps(data,separators=(',',':'),sort_keys=True)
 ver=hashlib.sha256((tpl+js).encode()).hexdigest()[:12]
 json.dump({'v':ver},open('version.json','w'))
 open('index.html','w',encoding='utf-8').write(tpl.replace('__DATA__',js).replace('__VER__',ver))

@@ -41,7 +41,7 @@ function avPintar(txt){const b=(a,t)=>`<button data-av="${a}">${t}</button>`,G='
  else if(Notification.permission=='denied')h='<p>Están bloqueados. Permítelos en Ajustes › Notificaciones › Quiniela y vuelve a entrar aquí.</p>';
  else if(av.fin)h=`<p>Activados en este móvil.</p><div class="r">${b('probar','Enviar uno de prueba')}${b('quitar','Desactivar')}</div>`;
  else if(av.priv)h=`<p>Falta guardar un código en GitHub. Solo se hace una vez.</p><ol><li>${b('copiar','Copiar el código')}</li><li>${av.otro?`Abre <a href="${G}">los secretos en GitHub</a>, pulsa el lápiz de <b>AVISOS</b>, pega el código y pulsa «Update secret».`:`Abre <a href="${G}/new">esta página de GitHub</a>. En «Name» escribe <b>AVISOS</b>, en «Secret» pega el código y pulsa «Add secret».`}</li><li>${b('probar','Enviarme un aviso de prueba')}</li></ol>`;
- else h=`<p class="mu">Te avisa cuando sale una jornada, la tarde antes de que cierre y cuando hay resultados.</p><div class="r">${b('activar','Activar avisos')}</div>`;
+ else h=`<p class="mu">Te avisa cuando sale una jornada, la tarde antes de que cierre cuando hay resultados y cuando hay apuestas de valor.</p><div class="r">${b('activar','Activar avisos')}</div>`;
  $('avs').innerHTML='<b>Avisos en el móvil</b>'+h+(txt?`<p role="status">${txt}</p>`:'')}
 $('avs').addEventListener('click',ev=>{const b=ev.target;if(b.dataset.av)AVS[b.dataset.av](b)});avPintar();
 // El iPhone puede darlos de baja por su cuenta. Al abrir la app se mira y, si hace falta, se apunta otra vez

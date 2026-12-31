@@ -52,8 +52,10 @@ details.inf>summary{color:var(--tx);font-weight:700;font-size:16px;margin:0}.inf
 .s em{font-style:normal;font-size:11px;color:#94575a}.s em.al{color:#0b6b3a;font-weight:700}.s em.ba{color:#b4182d;font-weight:700}#ley{font-size:13px;margin:10px 0 0}#ley .al{color:#0b6b3a}#ley .ba{color:#b4182d}
 .qr svg{display:block;width:min(100%,310px);margin:12px auto;border:1px solid var(--li)}.qr .r select{flex:0 0 58px}.qr .r .d{text-align:right}#res .qr b{font-size:inherit}.qr .r b{text-align:center}button:disabled{opacity:.4}
 #avs :is(p,ol){margin:8px 0 0}#avs ol{padding-left:22px}#avs li{margin-bottom:10px}#avs a{color:var(--ac)}#avi b{display:block}#avi.buena{background:#dff0df;border-color:#0b6b3a;color:#0b3d22}#avi.floja{background:#fbe3df;border-color:#b4182d}.inf th small{display:block;font-size:11px}
+#tabs{margin:8px 0}#tabs button{font-weight:700}body #tabs button[aria-pressed=true]{background:#b4182d;color:#fff}
+body.ap main>:not(h1,#tabs,#valor,#msg){display:none!important}#valor .vs{font-weight:900;color:#b4182d;font-size:18px}#valor .vf{border-top:1px solid var(--li);padding:8px 0}#valor :is(select,.r button){max-width:100%}#valor .r button{flex:0 0 auto}#valor select{width:100%}#valor ul{padding-left:18px;margin:6px 0}#valor .al{color:#0b6b3a}#valor .ba{color:#b4182d}#vreal[aria-pressed=true]{background:#b4182d;color:#fff}
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;900&display=swap"></head><body><main>
-<h1>Quiniela estadística</h1><small id="info"></small>
+<h1>Quiniela estadística</h1><nav id="tabs" class="r"><button id="t-q" aria-pressed="true">Quiniela</button><button id="t-a" aria-pressed="false">Apuestas</button></nav><small id="info"></small>
 <div id="avi" class="c" hidden></div>
 <div class="c"><div class="r"><span class="l">Gasto máx.</span><input id="bud" type="number" inputmode="decimal" step="0.75" min="1.5" value="6"><span class="l">euros</span></div><div class="r"><button id="m-mas">Acertar más</button><button id="m-premio">Mejor premio</button></div><div id="mnota" class="mu"></div></div>
 <div class="r"><button id="upd">↻ Actualizar datos</button><button id="key" style="flex:0 0 auto" aria-label="Ajustes: clave de GitHub y avisos">⚙︎</button></div>
@@ -69,6 +71,7 @@ details.inf>summary{color:var(--tx);font-weight:700;font-size:16px;margin:0}.inf
 <details id="his" class="c inf"><summary></summary><div></div></details>
 <details id="fia" class="c inf"><summary></summary><div></div></details>
 <p class="mu">Cuándo fiarse: con cuotas, el pronóstico sale de ellas. Sin cuotas, sale del modelo propio (goles, goles esperados, tiros a puerta, córners, forma, descanso, Elo y, al final de temporada, lo que se juega cada equipo). Lo normal es perder dinero. Partidos y % jugado: <a href="https://www.quinielafutbol.info">quinielafutbol.info</a> (no oficial), coteja el boleto.</p>
+<div id="valor" hidden></div>
 </main><button id="new" class="bar" hidden>Hay una actualización · Pulsa para cargarla</button><script>
 /*APUESTAS*/
 /*QR*/
@@ -198,6 +201,7 @@ $('upd').onclick=async()=>{const b=$('upd');b.disabled=true;
   msg('Terminada: no he visto datos nuevos todavía.')
  }catch(e){msg(e.estado?`GitHub no ha aceptado la clave (${e.estado}). Revísala en ⚙︎.`:'Sin conexión. Inténtalo de nuevo.')}finally{b.disabled=false}};
 /*AVISOS*/
+/*VALOR*/
 // Prueba histórica (validar.py): estas cifras se recalculan en cada actualización
 {const F=D.fiable,T=F.total,V=F.divisiones,dec=(v,n)=>v.toFixed(n).replace('.',','),p=v=>dec(100*v,1)+'\u00a0%',por=(a,b)=>`${Math.round(100*a)}\u00a0→\u00a0${Math.round(100*b)}\u00a0%`;
  const fila=c=>'<tr>'+c.map((x,i)=>i?`<td>${x}</td>`:`<th scope="row">${x}</th>`).join('')+'</tr>',cab=c=>'<tr>'+c.map(x=>`<th scope="col">${x}</th>`).join('')+'</tr>';
