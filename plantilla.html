@@ -1,61 +1,65 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icono.png"><link rel="icon" href="icono.png"><title>Quiniela estadística</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f4d32"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icono.png"><link rel="icon" href="icono.png"><title>Quiniela estadística</title>
 <style>
-:root{--bg:#f5f6f4;--card:#fff;--tx:#17201a;--mu:#657068;--li:#dde2dd;--ac:#0b7a43;--on:#fff;--warn:#a15c00}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1210;--card:#171d19;--tx:#e8eee9;--mu:#93a098;--li:#2a332d;--ac:#35c579;--on:#06210f;--warn:#e9a84a}}
-:root[data-theme="dark"]{--bg:#0e1210;--card:#171d19;--tx:#e8eee9;--mu:#93a098;--li:#2a332d;--ac:#35c579;--on:#06210f;--warn:#e9a84a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:16px 16px 40px}
-main{max-width:620px;margin:auto}h1{font-size:22px;margin:0}small,.mu{color:var(--mu)}
-.c{background:var(--card);border:1px solid var(--li);border-radius:12px;padding:12px;margin:10px 0}
+/* Apariencia «Césped»: fondo verde, tarjetas blancas y pestañas abajo */
+:root{color-scheme:light}
+*{box-sizing:border-box}html{background:#0f4d32}
+body{--bg:#0f4d32;--card:#fff;--tx:#fff;--mu:#cfe8d9;--li:#ffffff55;--ac:#ffdd55;--on:#10231a;--warn:#ffdd55;margin:0;min-height:100vh;background:var(--bg);color:var(--tx);font:16px/1.4 'Sora',system-ui,sans-serif;padding:0 14px calc(104px + env(safe-area-inset-bottom,0px))}
+.c{--bg:#eef4f0;--tx:#10231a;--mu:#52665c;--li:#d5e3da;--ac:#14693f;--on:#fff;--warn:#8a4b00;color:var(--tx);background:var(--card);border:0;border-radius:18px;padding:12px;margin:10px 0}
+main{max-width:620px;margin:auto}small,.mu{color:var(--mu)}
+header{min-height:84px;margin:0 -14px 4px;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='120' fill='none' stroke='%23fff' stroke-opacity='.18' stroke-width='2'%3E%3Ccircle cx='90' cy='60' r='46'/%3E%3Cpath d='M90 0V120'/%3E%3C/svg%3E") no-repeat right top}
+h1{font-size:28px;font-weight:800;margin:0;line-height:1.2}#info{display:block;min-height:20px;font-size:13px}body.ap #info{display:none}
 .r{display:flex;gap:6px;align-items:center;margin-top:6px}.r>*{flex:1;min-width:0}
-select,input,button{font:inherit;font-size:16px;color:var(--tx);background:var(--bg);border:1px solid var(--li);border-radius:8px;padding:8px}
+select,input,button{font:inherit;font-size:16px;color:var(--tx);background:var(--bg);border:1px solid var(--li);border-radius:14px;padding:9px}
+.c :is(input,select){border-color:transparent}
+button{font-weight:600}main>.r>button{background:#ffffff14;border-radius:22px;min-height:44px}
 input{text-align:center;width:100%}.r span.l{flex:0 0 58px;font-size:13px;color:var(--mu)}
-.s{text-align:center;border:1px solid var(--li);border-radius:8px;padding:6px;font-variant-numeric:tabular-nums}
-.s.on{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
-.bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--ac);color:var(--on);border:0;border-radius:12px;padding:14px;font-weight:700;z-index:9}
+a{color:var(--ac)}
+.bar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));background:#ffdd55;color:#10231a;border:0;border-radius:24px;padding:14px;font-weight:800;box-shadow:0 6px 20px #0006;z-index:9}
 [hidden]{display:none!important}
 .w{color:var(--warn);font-size:13px;margin-top:6px}summary{color:var(--mu);font-size:14px;margin-top:8px}
-#res b{font-size:20px}
-body{--bg:#f6ead9;--card:#fffaf2;--tx:#3c1418;--mu:#94575a;--li:#d9777f;--ac:#b4182d;--on:#fff;--warn:#8a4b00;background:#f6ead9;font-family:'Archivo',system-ui,sans-serif;color:#3c1418;color-scheme:light}
-h1{font-family:'Archivo',sans-serif;font-weight:900;text-transform:uppercase;color:#b4182d;text-align:center;border-block:3px double #b4182d;padding:6px 0;margin-bottom:6px}
-.eti{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}.eti span{font-size:11px;font-weight:700;border:1px solid var(--ac);color:var(--ac);border-radius:2px;padding:1px 6px}
-.c{border-radius:0}:is(select,input,button){border-radius:2px}
-#list::before{content:'N.º   PARTIDO';display:flex;white-space:pre;background:#b4182d;color:#fff;font-weight:700;font-size:12px;letter-spacing:.08em;padding:6px 8px;margin-top:10px}
-#list>.c{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:6px;margin:0;padding:6px;border-width:0 1.5px 1px}
-#list>.c:nth-child(even){background:#fbe3df}
-#list>.c>b{grid-area:1/1;align-self:center;text-align:center;color:#b4182d}
-#list>.c>.r:not([id]){grid-area:1/2;flex-direction:column;gap:2px;align-items:stretch;margin:0}
-#list select{width:100%;border:0;background:transparent;padding:2px 0;font-weight:700;text-transform:uppercase;font-size:16px}
-#list>.c>[id^=o]{grid-area:1/3;margin:0;gap:4px;align-self:center}
-#list>.c>[id^=o]>.mu{font-size:11px;width:120px}
-#list>.c>.w{grid-area:2/2/auto/4;font-size:11px;margin:2px 0 0}
-#list>.c>details{grid-area:3/1/auto/4}#list summary{font-size:12px;margin-top:4px}
-.s{display:flex;flex-direction:column;align-items:center;padding:0;border:0;border-radius:0;background:none;color:#b4182d;flex:0 0 38px}
-.s i{font-style:normal;font-weight:700;width:36px;height:36px;border:1.5px solid #b4182d;background:#fffaf2;display:grid;place-items:center;position:relative}
-.s span{font-size:11px;color:#94575a}
-.s.on{background:none;color:#b4182d}
-.s.on i{background:#ffd23f;color:#7a0c1c;border-width:2px;box-shadow:0 0 0 2px #fff3c4,0 0 12px 4px #ffbe0bb3}
-.s.on span{font-weight:700;color:#3c1418}
-#pl .r{justify-content:flex-end}#pl .r span.l{flex:1;font-weight:700;color:#3c1418}
-#pl>div>.r:first-of-type{justify-content:stretch}
-.s i{font-style:normal}
-.op{display:block;width:100%;text-align:left;margin-top:8px}
-body :is(button[id^=m-],[data-como])[aria-pressed=true]{background:#b4182d;color:#fff}
-body .op[aria-pressed=true]{border:2.5px solid #b4182d;background:#ffe9a3}
-.bol{border-collapse:collapse;table-layout:fixed;width:100%;max-width:360px;margin:12px auto;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
-.bol caption{text-align:left;font-weight:700;padding-bottom:4px}.bol th{font-size:12px;color:var(--mu)}.bol th:first-child{width:24px}
-.bol td{height:27px;border:1px solid var(--li);background:#fffaf2}.bol td.x{background:#ffd23f}.bol tr:is(:nth-child(4),:nth-child(8),:nth-child(11)) td{border-bottom:3px solid var(--li)}
-.bol button{width:100%;padding:5px 0;border-width:0 0 1px;font-weight:700}.bol button[aria-pressed=true]{background:#0b6b3a;color:#fff}.bol td.ya{opacity:.2}
-details.inf>summary{color:var(--tx);font-weight:700;font-size:16px;margin:0}.inf>summary span{display:block;font-weight:400;color:var(--mu);font-size:14px}.inf a{color:var(--ac)}
-#fia table,#his table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:6px 0 4px}
-.inf :is(td,th){padding:5px 3px;border-bottom:1px solid var(--li);text-align:right;font-weight:400}.inf :is(td,th):first-child{text-align:left}.inf th{color:var(--mu);font-size:13px}.inf p{margin:6px 0 12px;font-size:14px}.inf tr.t>*{font-weight:700;color:var(--tx)}
-.s em{font-style:normal;font-size:11px;color:#94575a}.s em.al{color:#0b6b3a;font-weight:700}.s em.ba{color:#b4182d;font-weight:700}#ley{font-size:13px;margin:10px 0 0}#ley .al{color:#0b6b3a}#ley .ba{color:#b4182d}
-.qr svg{display:block;width:min(100%,310px);margin:12px auto;border:1px solid var(--li)}.qr .r select{flex:0 0 58px}.qr .r .d{text-align:right}#res .qr b{font-size:inherit}.qr .r b{text-align:center}button:disabled{opacity:.4}
-#avs :is(p,ol){margin:8px 0 0}#avs ol{padding-left:22px}#avs li{margin-bottom:10px}#avs a{color:var(--ac)}#avi b{display:block}#avi.buena{background:#dff0df;border-color:#0b6b3a;color:#0b3d22}#avi.floja{background:#fbe3df;border-color:#b4182d}.inf th small{display:block;font-size:11px}
-#tabs{margin:8px 0}#tabs button{font-weight:700}body #tabs button[aria-pressed=true]{background:#b4182d;color:#fff}
-body.ap main>:not(h1,#tabs,#valor,#msg){display:none!important}#valor h2{font-size:17px;margin:18px 0 0}#valor .vs{font-weight:900;color:#b4182d;font-size:18px}#valor .vf{border-top:1px solid var(--li);padding:8px 0}#valor :is(select,.r button){max-width:100%}#valor .r button{flex:0 0 auto}#valor select{width:100%}#valor ul{padding-left:18px;margin:6px 0}#valor .al{color:#0b6b3a}#valor .ba{color:#b4182d}#vreal[aria-pressed=true]{background:#b4182d;color:#fff}
-</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;900&display=swap"></head><body><main>
-<h1>Quiniela estadística</h1><nav id="tabs" class="r"><button id="t-q" aria-pressed="true">Quiniela</button><button id="t-a" aria-pressed="false">Apuestas</button></nav><small id="info"></small>
+#res b{font-size:20px}#res:empty{display:none}
+.eti{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}.eti span{font-size:11px;font-weight:800;background:#14693f;color:#fff;border-radius:10px;padding:2px 8px}
+/* partidos */
+#list>.c{position:relative;display:grid;grid-template-columns:minmax(0,1fr);margin:8px 0;padding:10px}
+#list>.c>b{position:absolute;left:50%;top:20px;transform:translateX(-50%);font-size:12px;color:#52665c}
+#list>.c>.r:not([id]){gap:26px;margin:0}
+#list select{width:100%;-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:6px 0;font-weight:600;font-size:15px;text-overflow:ellipsis}
+#list .r:not([id])>select:first-child{text-align:right;text-align-last:right;direction:rtl}
+#list option{direction:ltr}
+#list>.c>[id^=o]{margin:6px 0 0;gap:6px}
+#list>.c>[id^=o]>.mu{font-size:12px;text-align:center}
+#list>.c>.w{font-size:11px;margin:6px 0 0;text-align:center;color:#52665c}
+#list>.c>.w:empty{display:none}
+#list summary{font-size:12px;margin-top:6px}
+.s{display:flex;justify-content:center;align-items:center;gap:6px;min-height:44px;padding:2px 4px;border-radius:22px;background:#eef4f0;color:#10231a;font-variant-numeric:tabular-nums}
+.s i{font-style:normal;font-weight:800}.s span{font-size:13px}
+.s.on{background:#14693f;color:#fff}
+.s em{font-style:normal;font-size:11px;color:#52665c}.s em.al{color:#0b6b3a;font-weight:800}.s em.ba{color:#b4182d;font-weight:800}.s.on em{color:#fff}
+#pl .r{justify-content:flex-end}#pl .r span.l{flex:1;font-weight:600;color:#10231a}
+#pl>div>.r:first-of-type{justify-content:stretch}#pl .s{flex:0 0 52px;flex-direction:column;gap:0;border-radius:16px;line-height:1.2}
+#ley{font-size:13px;margin:10px 0 0}#ley .al{color:#8ff0b5}#ley .ba{color:#ffc2c2}
+/* apuesta recomendada */
+.op{display:block;width:100%;text-align:left;margin-top:8px;font-weight:400;border:2px solid transparent;border-radius:16px;padding:12px}
+.op[aria-pressed=true]{border-color:#e0b800;background:#ffdd55}.op[aria-pressed=true] small{color:#3d3300}
+:is(button[id^=m-],[data-como])[aria-pressed=true],#vreal[aria-pressed=true]{background:#14693f;color:#fff}
+.bol{border-collapse:collapse;table-layout:fixed;width:100%;max-width:360px;margin:12px auto;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.bol caption{text-align:left;font-weight:800;padding-bottom:4px}.bol th{font-size:12px;color:var(--mu)}.bol th:first-child{width:24px}
+.bol td{height:27px;border:1px solid var(--li);background:#fff}.bol td.x{background:#ffdd55}.bol tr:is(:nth-child(4),:nth-child(8),:nth-child(11)) td{border-bottom:3px solid #9dbcab}
+.bol button{width:100%;padding:5px 0;border-width:0 0 1px;border-radius:0;font-weight:800}.bol button[aria-pressed=true]{background:#14693f;color:#fff}.bol td.ya{opacity:.2}
+.qr svg{display:block;width:min(100%,310px);margin:12px auto;border:1px solid var(--li);background:#fff}.qr .r select{flex:0 0 58px}.qr .r .d{text-align:right}#res .qr b{font-size:inherit}.qr .r b{text-align:center}button:disabled{opacity:.4}
+/* desplegables, avisos e historial */
+details.inf>summary{color:var(--tx);font-weight:800;font-size:16px;margin:0}.inf>summary span{display:block;font-weight:400;color:var(--mu);font-size:13px}
+#fia table,#his table,#valor table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;margin:6px 0 4px}
+.inf :is(td,th){padding:5px 3px;border-bottom:1px solid var(--li);text-align:right;font-weight:400}.inf :is(td,th):first-child{text-align:left}.inf th{color:var(--mu);font-size:12px}.inf p{margin:6px 0 12px;font-size:14px}.inf tr.t>*{font-weight:800;color:var(--tx)}.inf th small{display:block;font-size:11px}
+#avs :is(p,ol){margin:8px 0 0}#avs ol{padding-left:22px}#avs li{margin-bottom:10px}#avi b{display:block}#avi.buena{background:#ffdd55;--mu:#3d3300}#avi.floja{background:#fde2e2}
+/* pestañas abajo */
+#tabs{position:fixed;left:0;right:0;bottom:0;margin:0;gap:8px;background:#0a3a25;padding:10px max(14px,calc(50% - 310px)) calc(12px + env(safe-area-inset-bottom,0px));z-index:8}
+#tabs button{height:48px;border:0;border-radius:24px;background:transparent;color:#cfe8d9}#tabs button[aria-pressed=true]{background:#fff;color:#0a3a25}
+/* apuestas */
+body.ap main>:not(header,#tabs,#valor,#msg){display:none!important}#valor h2{font-size:17px;font-weight:800;margin:18px 0 0}#valor .vs{font-weight:800;color:#14693f;font-size:18px}#valor .vf{border-top:1px solid var(--li);padding:8px 0}#valor :is(select,.r button){max-width:100%}#valor .r button{flex:0 0 auto}#valor select{width:100%}#valor ul{padding-left:18px;margin:6px 0}#valor .al{color:#8ff0b5}#valor .ba{color:#ffc2c2}#valor .c .al{color:#0b6b3a}#valor .c .ba{color:#b4182d}
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap"></head><body><main>
+<header><h1>Quiniela</h1><small id="info"></small></header><nav id="tabs" class="r"><button id="t-q" aria-pressed="true">Quiniela</button><button id="t-a" aria-pressed="false">Apuestas</button></nav>
 <div id="avi" class="c" hidden></div>
 <div class="c"><div class="r"><span class="l">Gasto máx.</span><input id="bud" type="number" inputmode="decimal" step="0.75" min="1.5" value="6"><span class="l">euros</span></div><div class="r"><button id="m-mas">Acertar más</button><button id="m-premio">Mejor premio</button></div><div id="mnota" class="mu"></div></div>
 <div class="r"><button id="upd">↻ Actualizar datos</button><button id="key" style="flex:0 0 auto" aria-label="Ajustes: clave de GitHub y avisos">⚙︎</button></div>
@@ -93,9 +97,10 @@ function cargar(forzar){const j=D.jornada;if(!j)return;
  const nuevo=p=>({h:p.h,a:p.a,o:(D.cuotas[p.h+'|'+p.a]||['','','']).map(String),l:p.l?p.l.map(String):['','','']});
  if(forzar||J.jn!==j.id){J.m=j.m.map(nuevo);J.jn=j.id}
  else J.m.forEach((x,i)=>{const p=j.m[i];if(x.h!=p.h||x.a!=p.a)return;const n=nuevo(p);for(const k of['o','l'])if(!x['m'+k]&&n[k].join(''))x[k]=n[k]})}
-const opts=v=>'<option value="">Elegir…</option>'+[1,2].map(d=>`<optgroup label="${d==1?'Primera':'Segunda'}">`+D.equipos.filter(e=>e[1]==d).map(e=>`<option ${e[0]==v?'selected':''}>${e[0]}</option>`).join('')+'</optgroup>').join('')+(v&&!D.equipos.some(e=>e[0]==v)?`<option selected>${v}</option>`:'');
+const NOM={Vallecano:'Rayo','Ath Madrid':'Atlético','Ath Bilbao':'Athletic',Sociedad:'R. Sociedad',Espanol:'Espanyol',Malaga:'Málaga',Alaves:'Alavés',Almeria:'Almería',Castellon:'Castellón',Santander:'Racing','La Coruna':'Deportivo'},nom=e=>NOM[e]||e;
+const opts=v=>'<option value="">Elegir…</option>'+[1,2].map(d=>`<optgroup label="${d==1?'Primera':'Segunda'}">`+D.equipos.filter(e=>e[1]==d).map(e=>`<option value="${e[0]}" ${e[0]==v?'selected':''}>${nom(e[0])}</option>`).join('')+'</optgroup>').join('')+(v&&!D.equipos.some(e=>e[0]==v)?`<option selected>${v}</option>`:'');
 const inp=(i,k,ph)=>[0,1,2].map(n=>`<input inputmode="decimal" data-i="${i}" data-k="${k}" data-n="${n}" value="${J.m[i][k][n]}" placeholder="${ph} ${S[n]}">`).join('');
-function card(i){const x=J.m[i];return `<div class="${i<14?'c':''}"><b>${i<14?i+1:''}</b><div class="r"><select data-i="${i}" data-t="h">${opts(x.h)}</select><select data-i="${i}" data-t="a">${opts(x.a)}</select></div>${i<14?`<div class="r" id="o${i}"></div><div id="w${i}" class="w"></div><details ${x.o.join('')||x.l.join('')?'open':''}><summary>Cuotas y % apostado (opcional)</summary><div class="r"><span class="l">Cuotas</span>${inp(i,'o','c.')}</div><div class="r"><span class="l">% gente</span>${inp(i,'l','%')}</div></details>`:''}</div>`}
+function card(i){const x=J.m[i];return `<div class="${i<14?'c':''}"><b>${i<14?i+1:''}</b><div class="r"><select data-i="${i}" data-t="h">${opts(x.h)}</select><select data-i="${i}" data-t="a">${opts(x.a)}</select></div>${i<14?`<div class="r" id="o${i}"></div><div id="w${i}" class="w"></div><details ${x.mo||x.ml?'open':''}><summary>Cuotas y % apostado (opcional)</summary><div class="r"><span class="l">Cuotas</span>${inp(i,'o','c.')}</div><div class="r"><span class="l">% gente</span>${inp(i,'l','%')}</div></details>`:''}</div>`}
 function draw(){$('list').innerHTML=J.m.slice(0,14).map((_,i)=>card(i)).join('');$('pl').innerHTML=card(14)+'<div id="p15"></div>';calc()}
 const RED=__RED__;let elegida=null,OPC=null,reloj;
 function calc(){const P=J.m.slice(0,14).map(probs),n=P.filter(Boolean).length;
@@ -109,7 +114,7 @@ function calc(){const P=J.m.slice(0,14).map(probs),n=P.filter(Boolean).length;
  if(n<14){$('res').innerHTML=`Faltan <b>${14-n}</b> partidos para recomendarte una apuesta.`}
  else{$('res').textContent='Calculando…';reloj=setTimeout(()=>{const q=P.map(r=>r.p);OPC=opciones(q,Math.max(1.5,num($('bud').value)||1.5),RED,gente,modo);OPC.P=q;OPC.gente=hay;OPC.modo=modo;resultado()},350)}
  const x=J.m[14],e=D.p[x.h+'|'+x.a],G=['0','1','2','M'];
- $('p15').innerHTML=e?[[x.h,3],[x.a,7]].map(([t,s])=>{const a=e.slice(s,s+4),b=a.indexOf(Math.max(...a));return `<div class="r"><span class="l">${t}</span>${a.map((p,k)=>`<div class="s ${k==b?'on':''}"><i>${G[k]}</i><span>${pc(p)}</span></div>`).join('')}</div>`}).join(''):''}
+ $('p15').innerHTML=e?[[x.h,3],[x.a,7]].map(([t,s])=>{const a=e.slice(s,s+4),b=a.indexOf(Math.max(...a));return `<div class="r"><span class="l">${nom(t)}</span>${a.map((p,k)=>`<div class="s ${k==b?'on':''}"><i>${G[k]}</i><span>${pc(p)}</span></div>`).join('')}</div>`}).join(''):''}
 // Coeficiente de valor: probabilidad del signo entre lo que lo juega la gente. Se destaca desde un 15 % de probabilidad
 function valor(i,k,p){const g=J.m[i].l.map(num),t=g[0]+g[1]+g[2];if(!g.every(v=>v>=0)||!(t>0)||probs(J.m[i]).f=='gente')return '';
  const c=p/Math.max(g[k]/t,.005),x=p>=.15?(c>=1.2?'al':c<=.85?'ba':''):'';return `<em class="${x}">${{al:'▲',ba:'▼'}[x]||''}${c>=9.95?'10+':c.toFixed(1).replace('.',',')}</em>`}
