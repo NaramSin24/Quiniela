@@ -70,6 +70,17 @@ La probabilidad de recuperar lo jugado cambia mucho de una jornada a otra. La ap
 
 Antes de cada jornada, `historial.json` guarda el pronóstico y la apuesta que recomienda la app para 12 €. Cuando se ha jugado, se compara con el resultado y los premios oficiales, y la app lo muestra en «Historial real». Una vez empezado el primer partido, lo guardado no se puede cambiar: `comprobar.py` lo vigila y el historial de cambios del repositorio deja la fecha.
 
+## Avisos en el móvil
+
+La app puede avisar de cada jornada: cuándo sale, la tarde antes de que cierre (y si es buena, normal o floja) y cuántos aciertos tuvo la apuesta recomendada. Por la mañana solo avisa de lo que cierra ese mismo día. Se envían después de cada actualización y cada tarde.
+
+Se activan en ⚙︎ > «Activar avisos». En el iPhone solo funcionan si la app está en la pantalla de inicio. La primera vez, la app da un código para guardarlo en Settings > Secrets and variables > Actions con el nombre `AVISOS`. Después llega un aviso de prueba.
+
+- El código son dos claves privadas creadas en el móvil: una firma los avisos y la otra descifra la dirección a la que se mandan. No pasan por ningún otro sitio.
+- Esa dirección se guarda cifrada en `avisos.json`, junto a lo que ya se ha avisado, para no repetirlo.
+- Si el iPhone da de baja los avisos, la app se vuelve a apuntar sola al abrirla.
+- Si se cambia o se borra el secreto, hay que activarlos otra vez.
+
 ## Coeficiente de valor
 
 Bajo cada signo, cuando se conocen los % de la gente, aparece la probabilidad del signo dividida entre lo que lo juega la gente. Con ▲ (1,2 o más) la gente lo juega menos de lo que vale y, si sale, hay menos acertantes a repartir. Con ▼ (0,85 o menos), más. No indica que el signo sea más probable. Solo se destaca en signos con un 15 % de probabilidad o más, porque en los muy improbables la estimación es poco fiable.
@@ -84,11 +95,13 @@ Bajo cada signo, cuando se conocen los % de la gente, aparece la probabilidad de
 | `copas.py` | Qué partidos pueden tener prórroga |
 | `validar.py` | Prueba histórica |
 | `historial.py`, `apostar.js` | Historial real: guarda cada jornada y la compara con el resultado |
-| `build.py` | Genera `index.html` a partir de `plantilla.html`, `apuestas.js` y `qr.js` |
+| `avisos.py`, `avisos.js` | Avisos en el móvil: cuáles tocan y cómo se envían; pantalla para activarlos |
+| `sw.js`, `manifest.webmanifest` | Lo que pide el móvil para instalar la app y recibir avisos |
+| `build.py` | Genera `index.html` a partir de `plantilla.html`, `apuestas.js`, `qr.js` y `avisos.js` |
 | `comprobar.py` | Controles antes de publicar |
 | `reducidas.json` | Combinaciones reducidas oficiales |
 
-La acción **Actualizar datos** lo ejecuta todo cada mañana y los martes y viernes por la tarde, o a mano desde la app o la pestaña Actions. Las temporadas terminadas se guardan en la caché de GitHub y solo se descarga la actual. Si `comprobar.py` encuentra algo raro (descarga incompleta, probabilidades imposibles, un cambio brusco, un historial alterado), no publica nada y la web se queda como estaba.
+La acción **Actualizar datos** lo ejecuta todo cada mañana y los martes y viernes por la tarde, o a mano desde la app o la pestaña Actions. Las temporadas terminadas se guardan en la caché de GitHub y solo se descarga la actual. Si `comprobar.py` encuentra algo raro (descarga incompleta, probabilidades imposibles, un cambio brusco, un historial alterado), no publica nada y la web se queda como estaba. La acción **Avisos** va aparte: si falla, no afecta a los datos.
 
 ### Clave de las cuotas
 

@@ -1,0 +1,12 @@
+{
+ "id": "/Quiniela/",
+ "name": "Quiniela estadística",
+ "short_name": "Quiniela",
+ "lang": "es",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f6ead9",
+ "theme_color": "#f6ead9",
+ "icons": [{"src": "icono.png", "sizes": "512x512", "type": "image/png"}]
+}

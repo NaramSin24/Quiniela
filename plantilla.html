@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><title>Quiniela estadística</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icono.png"><link rel="icon" href="icono.png"><title>Quiniela estadística</title>
 <style>
 :root{--bg:#f5f6f4;--card:#fff;--tx:#17201a;--mu:#657068;--li:#dde2dd;--ac:#0b7a43;--on:#fff;--warn:#a15c00}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1210;--card:#171d19;--tx:#e8eee9;--mu:#93a098;--li:#2a332d;--ac:#35c579;--on:#06210f;--warn:#e9a84a}}
@@ -50,16 +50,16 @@ details.inf>summary{color:var(--tx);font-weight:700;font-size:16px;margin:0}.inf
 .inf :is(td,th){padding:5px 3px;border-bottom:1px solid var(--li);text-align:right;font-weight:400}.inf :is(td,th):first-child{text-align:left}.inf th{color:var(--mu);font-size:13px}.inf p{margin:6px 0 12px;font-size:14px}.inf tr.t>*{font-weight:700;color:var(--tx)}
 .s em{font-style:normal;font-size:11px;color:#94575a}.s em.al{color:#0b6b3a;font-weight:700}.s em.ba{color:#b4182d;font-weight:700}#ley{font-size:13px;margin:10px 0 0}#ley .al{color:#0b6b3a}#ley .ba{color:#b4182d}
 .qr svg{display:block;width:min(100%,310px);margin:12px auto;border:1px solid var(--li)}.qr .r select{flex:0 0 58px}.qr .r .d{text-align:right}#res .qr b{font-size:inherit}.qr .r b{text-align:center}button:disabled{opacity:.4}
-#avi b{display:block}#avi.buena{background:#dff0df;border-color:#0b6b3a;color:#0b3d22}#avi.floja{background:#fbe3df;border-color:#b4182d}.inf th small{display:block;font-size:11px}
+#avs :is(p,ol){margin:8px 0 0}#avs ol{padding-left:22px}#avs li{margin-bottom:10px}#avs a{color:var(--ac)}#avi b{display:block}#avi.buena{background:#dff0df;border-color:#0b6b3a;color:#0b3d22}#avi.floja{background:#fbe3df;border-color:#b4182d}.inf th small{display:block;font-size:11px}
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;900&display=swap"></head><body><main>
 <h1>Quiniela estadística</h1><small id="info"></small>
 <div id="avi" class="c" hidden></div>
 <div class="c"><div class="r"><span class="l">Gasto máx.</span><input id="bud" type="number" inputmode="decimal" step="0.75" min="1.5" value="6"><span class="l">euros</span></div><div class="r"><button id="m-mas">Acertar más</button><button id="m-premio">Mejor premio</button></div><div id="mnota" class="mu"></div></div>
-<div class="r"><button id="upd">↻ Actualizar datos</button><button id="key" style="flex:0 0 auto" aria-label="Clave de GitHub">⚙︎</button></div>
+<div class="r"><button id="upd">↻ Actualizar datos</button><button id="key" style="flex:0 0 auto" aria-label="Ajustes: clave de GitHub y avisos">⚙︎</button></div>
 <div id="msg" class="mu" role="status"></div>
-<div id="cfg" class="c" hidden><b>Actualizar con un toque</b><p class="mu">Pega una clave de GitHub con permiso «Actions: read and write» solo para el repositorio Quiniela. Se guarda en este móvil.</p>
+<div id="cfg" hidden><div id="avs" class="c"></div><div class="c"><b>Actualizar con un toque</b><p class="mu">Pega una clave de GitHub con permiso «Actions: read and write» solo para el repositorio Quiniela. Se guarda en este móvil.</p>
 <div class="r"><input id="tok" type="password" autocomplete="off" placeholder="github_pat_…"><button id="tsave" style="flex:0 0 auto">Guardar</button></div>
-<div class="r"><a href="https://github.com/settings/personal-access-tokens/new">Crear clave</a><a href="https://github.com/NaramSin24/Quiniela/actions/workflows/actualizar.yml">Actualizar desde GitHub</a></div></div>
+<div class="r"><a href="https://github.com/settings/personal-access-tokens/new">Crear clave</a><a href="https://github.com/NaramSin24/Quiniela/actions/workflows/actualizar.yml">Actualizar desde GitHub</a></div></div></div>
 <div id="res" class="c"></div>
 <p id="ley" class="mu" hidden><b class="al">▲</b> La gente lo juega menos de lo que vale: si sale, sois menos a repartir. <b class="ba">▼</b> Lo juega de más. 1,5 quiere decir que vale vez y media lo que se juega, no que sea más probable.</p><div id="list"></div>
 <div class="c"><b>Pleno al 15</b><div id="pl"></div></div>
@@ -164,21 +164,23 @@ $('new').onclick=()=>{save();location.replace(location.pathname+'?v='+nueva)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();if(J.qr&&OPC&&OPC.lista)resultado()}}); // el código caduca al empezar la jornada
 check();
 $('key').onclick=()=>{$('cfg').hidden=!$('cfg').hidden};
-$('tsave').onclick=()=>{const v=$('tok').value.trim();try{v?localStorage.setItem(TK,v):localStorage.removeItem(TK);msg(v?'Clave guardada.':'Clave borrada.')}catch(e){msg('No se pudo guardar la clave.')}$('tok').value='';$('cfg').hidden=true};
+$('tsave').onclick=()=>{const v=$('tok').value.trim();try{v?localStorage.setItem(TK,v):localStorage.removeItem(TK);msg(v?'Clave guardada.':'Clave borrada.')}catch(e){msg('No se pudo guardar la clave.')}$('tok').value='';$('cfg').hidden=!!av.fin||!avHay();avPintar()};
+const cab=()=>({Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json'});
+// Lanza un flujo de GitHub y espera a que acabe. Devuelve cómo ha ido, o nada si tarda demasiado
+async function lanzar(flujo,inputs){const u=REPO+'workflows/'+flujo,ult=async()=>{const q=await fetch(u+'/runs?event=workflow_dispatch&per_page=1',{headers:cab(),cache:'no-store'});return q.ok?(await q.json()).workflow_runs[0]||{}:null};
+ const antes=await ult(),r=await fetch(u+'/dispatches',{method:'POST',headers:cab(),body:JSON.stringify({ref:'main',inputs})});
+ if(!r.ok)throw Object.assign(Error('GitHub '+r.status),{estado:r.status});
+ for(let i=0;i<60;i++){await wait(6000);const x=await ult().catch(()=>null);if(x&&x.id&&x.id!=(antes||{}).id&&x.status=='completed')return x}}
 $('upd').onclick=async()=>{const b=$('upd');b.disabled=true;
  try{if(await check()){msg('Hay una versión nueva. Pulsa el botón de abajo.');return}
   if(!tok()){$('cfg').hidden=false;msg('Para lanzar la actualización desde aquí hace falta la clave.');return}
-  const h={Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json'},t0=Date.now()-60000;
-  const r=await fetch(REPO+'workflows/actualizar.yml/dispatches',{method:'POST',headers:h,body:JSON.stringify({ref:'main'})});
-  if(!r.ok){msg('GitHub no ha aceptado la clave ('+r.status+'). Revísala en ⚙︎.');return}
-  msg('Actualizando. Tarda un par de minutos…');let run;
-  for(let i=0;i<40;i++){await wait(8000);const q=await fetch(REPO+'workflows/actualizar.yml/runs?event=workflow_dispatch&per_page=1',{headers:h,cache:'no-store'});if(!q.ok)continue;
-   const x=(await q.json()).workflow_runs[0];if(x&&Date.parse(x.created_at)>=t0&&x.status=='completed'){run=x;break}}
+  msg('Actualizando. Tarda un par de minutos…');const run=await lanzar('actualizar.yml');
   if(!run){msg('Está tardando. La app avisará cuando haya cambios.');return}
   if(run.conclusion!='success'){msg('La actualización no ha pasado los controles o ha fallado. La app sigue con los últimos datos buenos.');return}
   msg('Comprobando cambios…');for(let i=0;i<10;i++){if(await check()){msg('Lista.');return}await wait(8000)}
   msg('Terminada: no he visto datos nuevos todavía.')
- }catch(e){msg('Sin conexión. Inténtalo de nuevo.')}finally{b.disabled=false}};
+ }catch(e){msg(e.estado?`GitHub no ha aceptado la clave (${e.estado}). Revísala en ⚙︎.`:'Sin conexión. Inténtalo de nuevo.')}finally{b.disabled=false}};
+/*AVISOS*/
 // Prueba histórica (validar.py): estas cifras se recalculan en cada actualización
 {const F=D.fiable,T=F.total,V=F.divisiones,dec=(v,n)=>v.toFixed(n).replace('.',','),p=v=>dec(100*v,1)+'\u00a0%',por=(a,b)=>`${Math.round(100*a)}\u00a0→\u00a0${Math.round(100*b)}\u00a0%`;
  const fila=c=>'<tr>'+c.map((x,i)=>i?`<td>${x}</td>`:`<th scope="row">${x}</th>`).join('')+'</tr>',cab=c=>'<tr>'+c.map(x=>`<th scope="col">${x}</th>`).join('')+'</tr>';
@@ -191,7 +193,7 @@ $('upd').onclick=async()=>{const b=$('upd');b.disabled=true;
 // ¿Buena jornada para jugar? Probabilidad de recuperar 12 € con la apuesta recomendada en «Acertar más» (historial.py).
 // Umbrales de 18 jornadas reales de 2026-27: el mejor tercio pasa del 8 % y el peor no llega al 6 %
 const nivel=r=>r==null?'':r>=.08?'buena':r<.06?'floja':'normal';
-if(D.jornada){const r=D.jornada.recupera,n=nivel(r),v=n&&`Con 12\u00a0€ recuperas lo jugado unas ${Math.round(100*r)} de cada 100 veces`,a=$('avi');a.hidden=false;a.className='c '+n;
+if(D.jornada){const r=D.jornada.recupera,n=nivel(r),v=n&&`Con 12\u00a0€ recuperas lo jugado unas ${Math.floor(100*r+1e-9)} de cada 100 veces`,a=$('avi');a.hidden=false;a.className='c '+n;
  a.innerHTML={buena:`<b>Buena jornada para jugar</b>${v}; lo normal son 7.`,normal:`<b>Jornada normal</b>${v}. En las buenas son 8 o más.`,floja:`<b>Jornada floja</b>${v}; lo normal son 7. Para perder menos, mejor espera a otra.`,'':'<b>¿Buena jornada para jugar?</b>Se sabrá cuando se publiquen los % de la gente.'}[n]}
 // Historial real (historial.py): lo que se guardó antes de cada jornada y lo que pasó
 {const H=D.historial,R=H.filter(x=>'v' in x),e2=v=>v.toFixed(2).replace('.',',').replace(',00','')+'\u00a0€',suma=(l,f)=>l.reduce((t,x)=>t+f(x),0),M=['mas','premio'];
