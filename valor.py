@@ -1,19 +1,29 @@
 """Apuestas de valor (pestaña «Apuestas»): LaLiga, Premier, Bundesliga y Ligue 1.
 
-La referencia es Pinnacle sin su margen. De cada resultado sale una cuota mínima; es señal cuando alguna casa la paga. La app
-nunca apuesta: enseña la mínima para compararla a mano con la casa de cada uno. Las reglas salen de estudio.py.
+Hay dos referencias, las dos sin margen: Pinnacle y la media de las demás casas. De cada resultado sale una cuota mínima que tiene
+que ser buena para las dos; es señal cuando alguna casa la paga. La app nunca apuesta: enseña la mínima para compararla a mano con
+la casa de cada uno. Las reglas salen de estudio.py.
 
     python valor.py          lee cuotas y resultados y escribe valor.json y valor_historial.json
+    python valor.py cierre   segunda lectura de los partidos con señal que están a punto de empezar, para medir si era buena
+    python valor.py toca     dice si hace falta esa segunda lectura (sin instalar nada ni gastar créditos)
     python valor.py avisar   avisa al móvil de las señales nuevas (usa los mismos avisos que la quiniela)
 """
 import csv,datetime,io,json,math,os,sys,time
-import cuotas,modelo
+import cuotas
 
 LIGAS={'soccer_spain_la_liga':('LaLiga','SP1'),'soccer_epl':('Premier','E0'),'soccer_germany_bundesliga':('Bundesliga','D1'),'soccer_france_ligue_one':('Ligue 1','F1')}
-VENTAJA=.02   # lo que la cuota tiene que pagar de más sobre la justa
+VENTAJA=.02   # lo que la cuota tiene que pagar de más sobre la justa según Pinnacle
+CONFIRMA=.01  # y según la media de las demás casas: las señales que la media no confirma perdían dinero en la prueba histórica
+MINCASAS=4    # casas que hacen falta para que esa media valga
+FRESCA=30     # minutos: una cuota vista hace más tiempo no cuenta
+CIERRE=100    # minutos antes del partido en que se hace la segunda lectura
+CERCA=125     # hasta cuántos minutos antes vale una lectura como segunda
+REGLA=2       # versión de las reglas; las señales de otra versión no entran en el resumen
 PMIN=.25      # por debajo, resultados demasiado improbables: mucha racha mala y referencia poco fiable
 DIAS=4        # partidos que se miran
 RESERVA=120   # créditos del mes que se dejan para la quiniela
+INTER=('pinnacle','betfair_ex','matchbook','smarkets') # no entran en la media: Pinnacle ya va aparte
 SIN=('pinnacle','betfair_ex','matchbook','smarkets', # la referencia y los intercambios, que cobran comisión aparte
      'onexbet','betanysports','betonlineag','mybookieag','gtbets','everygame') # sin licencia en España: su cuota no sirve de pista
 SIGNOS={'1x2':('1','X','2'),'ou':('Más de 2,5','Menos de 2,5')}
@@ -25,12 +35,14 @@ FD={'ath madrid':'atletico madrid','ath bilbao':'athletic bilbao','espanol':'esp
     'paris sg':'paris saint germain','st pauli':'st pauli','mainz':'mainz 05','hoffenheim':'tsg hoffenheim','newcastle':'newcastle united','leeds':'leeds united'}
 
 iso=lambda t:t.astimezone(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-minima=lambda p:math.ceil(100*(1+VENTAJA)/p-1e-9)/100
+minima=lambda p,q:math.ceil(100*max((1+VENTAJA)/p,(1+CONFIRMA)/q)-1e-9)/100
 
-def precios(casa,evento):
-    """{'1x2':[1,X,2],'ou':[más,menos]} de una casa, solo lo que venga completo."""
+def precios(casa,evento,ahora):
+    """{'1x2':[1,X,2],'ou':[más,menos]} de una casa, solo lo que venga completo y sea reciente."""
     out={}
     for m in casa['markets']:
+        vista=m.get('last_update') or casa.get('last_update')
+        if vista and (ahora-cuotas.hora(vista)).total_seconds()>60*FRESCA:precios.viejas+=1;continue
         if m['key']=='h2h':
             p={o['name']:o['price'] for o in m['outcomes']};o=[p.get(evento['home_team']),p.get('Draw'),p.get(evento['away_team'])]
         elif m['key']=='totals':
@@ -39,28 +51,64 @@ def precios(casa,evento):
         if all(x and x>1 for x in o):out['1x2' if m['key']=='h2h' else 'ou']=o
     return out
 
-def analizar(evento,liga):
-    """Un partido con su probabilidad de referencia, las cuotas mínimas y quién las paga. None si Pinnacle no lo tiene."""
-    casas={c['key']:(c.get('title',c['key']),precios(c,evento)) for c in evento.get('bookmakers',[])}
-    ref=casas.get('pinnacle',('',{}))[1];mer={}
-    for m,o in ref.items():
-        if not 1<sum(1/x for x in o)<1.15:continue # referencia rara o con demasiado margen
+precios.viejas=0
+
+def referencias(casas):
+    """{mercado:(probabilidades de Pinnacle, probabilidades de la media de las demás casas)}, solo donde están las dos."""
+    import modelo
+    out={};vale=lambda o,tope:1<sum(1/x for x in o)<tope
+    for m,o in casas.get('pinnacle',('',{}))[1].items():
+        otras=[pr[m] for c,(_,pr) in casas.items() if m in pr and not c.startswith(INTER) and vale(pr[m],1.25)]
+        if vale(o,1.15) and len(otras)>=MINCASAS:out[m]=tuple([float(v) for v in modelo.sin_margen(x)] for x in (o,[sum(l)/len(l) for l in zip(*otras)]))
+    return out
+def leer_casas(evento,ahora):return {c['key']:(c.get('title',c['key']),precios(c,evento,ahora)) for c in evento.get('bookmakers',[])}
+def analizar(evento,liga,ahora):
+    """Un partido con su probabilidad, las cuotas mínimas y quién las paga. None si falta alguna de las dos referencias."""
+    casas=leer_casas(evento,ahora);mer={}
+    for m,(pin,med) in referencias(casas).items():
         out=[]
-        for k,p in enumerate(float(v) for v in modelo.sin_margen(o)):
-            mn=minima(p);pagan=sorted(((pr[m][k],t) for c,(t,pr) in casas.items() if m in pr and not c.startswith(SIN) and pr[m][k]>=mn),reverse=True)
-            out.append({'p':round(p,4),'min':mn,'pagan':len(pagan),**({'mejor':pagan[0][0],'casa':pagan[0][1]} if pagan else {}),'senal':bool(pagan) and p>=PMIN})
+        for k,(p,q) in enumerate(zip(pin,med)):
+            mn=minima(p,q);pagan=sorted(((pr[m][k],t) for c,(t,pr) in casas.items() if m in pr and not c.startswith(SIN) and pr[m][k]>=mn),reverse=True)
+            out.append({'p':round(p,4),'q':round(q,4),'min':mn,'pagan':len(pagan),**({'mejor':pagan[0][0],'casa':pagan[0][1]} if pagan else {}),'senal':bool(pagan) and p>=PMIN})
         mer[m]=out
     if not mer:return None
     return {'id':evento['id'],'liga':liga,'l':evento['home_team'],'v':evento['away_team'],'inicio':evento['commence_time'],'m':mer}
 
 def anotar(h,partidos,ahora):
-    """Guarda cada señal tal como salió (no se cambia) y la última referencia antes del partido, para medir si la señal era buena."""
+    """Guarda cada señal tal como salió (no se cambia). Si el partido está a punto de empezar, esta lectura vale como la segunda."""
     for x in partidos:
         e=h['partidos'].setdefault(x['id'],{k:x[k] for k in ('liga','l','v','inicio')});e['inicio']=x['inicio']
-        e['p']={m:[s['p'] for s in l] for m,l in x['m'].items()}
+        e.pop('p',None);segunda(e,{m:([s['p'] for s in l],[s['q'] for s in l]) for m,l in x['m'].items()},ahora)
         for m,l in x['m'].items():
             for k,s in enumerate(l):
-                if s['senal']:h['senales'].setdefault(f"{x['id']}|{m}|{k}",{'id':x['id'],'m':m,'k':k,'p':s['p'],'min':s['min'],'mejor':s['mejor'],'casa':s['casa'],'visto':iso(ahora)})
+                if not s['senal']:continue
+                i=f"{x['id']}|{m}|{k}";vieja=h['senales'].get(i,{})
+                if vieja.get('r')!=REGLA:h['senales'][i]={'id':x['id'],'m':m,'k':k,'p':s['p'],'q':s['q'],'min':s['min'],'mejor':s['mejor'],'casa':s['casa'],'visto':iso(ahora),'r':REGLA,**({'avisado':True} if vieja.get('avisado') else {})}
+
+def segunda(e,ref,ahora):
+    """Apunta en el partido la probabilidad poco antes de empezar: la media de las dos referencias. Se queda la última."""
+    falta=(cuotas.hora(e['inicio'])-ahora).total_seconds()/60
+    if ref and 0<falta<=CERCA:e['cierre']={'t':iso(ahora),'p':{**e.get('cierre',{}).get('p',{}),**{m:[round((a+b)/2,4) for a,b in zip(*x)] for m,x in ref.items()}}}
+def medida(s,e):
+    """Ventaja de la cuota mínima frente a la segunda lectura. None si no la hubo o si es la misma en la que salió la señal."""
+    c=e.get('cierre',{});p=c.get('p',{}).get(s['m'])
+    return s['min']*p[s['k']]-1 if p and cuotas.hora(c['t'])>cuotas.hora(s['visto']) else None
+def pendientes(h,ahora):
+    """{liga:{mercado}} de las señales cuyo partido empieza enseguida y todavía no tienen segunda lectura."""
+    out={}
+    for s in h['senales'].values():
+        e=h['partidos'].get(s['id'])
+        if e and s.get('r')==REGLA and 0<(cuotas.hora(e['inicio'])-ahora).total_seconds()<=60*CIERRE and medida(s,e) is None:out.setdefault(e['liga'],{}).setdefault(s['id'],set()).add(s['m'])
+    return out
+def cierre():
+    ahora=datetime.datetime.now(datetime.timezone.utc);h=leer(HIST,{'partidos':{},'senales':{}});n=0;pend=pendientes(h,ahora)
+    if not os.environ.get('ODDS_API_KEY','').strip():print('cierre: sin clave');return
+    for liga,ids in pend.items():
+        k=next(k for k,v in LIGAS.items() if v[0]==liga);mer=set().union(*ids.values())
+        for ev in cuotas.pedir(k+'/odds',regions='eu',markets=','.join(sorted({'1x2':'h2h','ou':'totals'}[m] for m in mer)),oddsFormat='decimal',eventIds=','.join(ids)):
+            if ev['id'] in ids:e=h['partidos'][ev['id']];e['inicio']=ev['commence_time'];antes=e.get('cierre');segunda(e,referencias(leer_casas(ev,ahora)),ahora);n+=e.get('cierre')!=antes
+    if n:escribir(HIST,h)
+    print('cierre:',n,'partidos, créditos restantes',cuotas.pedir.quedan)
 
 def nombre(s):
     c=cuotas.canon(s);return FD.get(c,c)
@@ -74,7 +122,9 @@ def buscar_resultado(e,filas):
         a,b=cuotas.parecido(nombre(r['HomeTeam']),e['l']),cuotas.parecido(nombre(r['AwayTeam']),e['v'])
         if min(a,b)>=.6 and a+b>mejor[0]:mejor=(a+b,g)
     return mejor[1]
-def resolver(h,ahora,bajar=modelo.get):
+def resolver(h,ahora,bajar=None):
+    import modelo
+    bajar=bajar or modelo.get
     pend={i:e for i,e in h['partidos'].items() if 'res' not in e and ahora-cuotas.hora(e['inicio'])>datetime.timedelta(hours=3)}
     t=modelo.temporada();filas={}
     for _,(liga,cod) in LIGAS.items():
@@ -92,15 +142,17 @@ def limpiar(h,ahora):
         if i not in con and (ahora-cuotas.hora(e['inicio'])).days>90:del h['partidos'][i]
 
 def resumen(h):
-    r={'senales':len(h['senales']),'resueltas':0,'aciertos':0,'balance':0.,'clv':None,'con_clv':0};clv=[]
-    for s in h['senales'].values():
-        e=h['partidos'].get(s['id'],{})
+    """Balance de las señales con las reglas actuales. 'clv' solo cuenta las que tienen segunda lectura; 'clv_error' es su margen al 95 %."""
+    S=[s for s in h['senales'].values() if s.get('r')==REGLA];r={'senales':len(S),'resueltas':0,'aciertos':0,'balance':0.,'clv':None,'clv_error':None,'con_clv':0};clv=[]
+    for s in S:
+        e=h['partidos'].get(s['id'],{});c=medida(s,e)
+        if c is not None:clv.append(c)
         if 'res' not in e:continue
         gana=e['res'][s['m']]==s['k'];r['resueltas']+=1;r['aciertos']+=gana;r['balance']+=s['min']-1 if gana else -1
-        p=e.get('p',{}).get(s['m'])
-        if p:clv.append(s['min']*p[s['k']]-1)
     r['balance']=round(r['balance'],2)
-    if clv:r['clv']=round(sum(clv)/len(clv),4);r['con_clv']=len(clv)
+    n=len(clv);r['con_clv']=n
+    if n:m=sum(clv)/n;r['clv']=round(m,4)
+    if n>1:r['clv_error']=round(1.96*(sum((c-m)**2 for c in clv)/(n-1)/n)**.5,4)
     return r
 
 def leer_cuotas(ahora):
@@ -111,7 +163,7 @@ def leer_cuotas(ahora):
     if q is not None and float(q)<RESERVA+2*len(con):return None,q
     out=[]
     for k in con:
-        out+=[x for x in (analizar(e,LIGAS[k][0]) for e in cuotas.pedir(k+'/odds',regions='eu',markets='h2h,totals',oddsFormat='decimal',**ventana)) if x];time.sleep(.4)
+        out+=[x for x in (analizar(e,LIGAS[k][0],ahora) for e in cuotas.pedir(k+'/odds',regions='eu',markets='h2h,totals',oddsFormat='decimal',**ventana)) if x];time.sleep(.4)
     return sorted(out,key=lambda x:x['inicio']),cuotas.pedir.quedan
 
 def leer(f,d):return json.load(open(f,encoding='utf-8')) if os.path.exists(f) else d
@@ -132,7 +184,7 @@ def actualizar():
     out['resumen']=resumen(h)
     escribir(HIST,h);escribir(SALIDA,out)
     n=sum(s['senal'] for x in out['partidos'] for l in x['m'].values() for s in l)
-    print(f"valor: {out['estado']}, {len(out['partidos'])} partidos, {n} señales, créditos restantes {out.get('creditos')}")
+    print(f"valor: {out['estado']}, {len(out['partidos'])} partidos, {n} señales, créditos restantes {out.get('creditos')}, {precios.viejas} cuotas atrasadas descartadas")
 
 def texto_aviso(nuevas,h):
     """Título y texto del aviso: cuántas señales nuevas y las tres primeras con su cuota mínima."""
@@ -145,7 +197,7 @@ def texto_aviso(nuevas,h):
 def avisar():
     import avisos
     K=avisos.claves();e=avisos.leer();h=leer(HIST,{'partidos':{},'senales':{}});ahora=datetime.datetime.now(datetime.timezone.utc)
-    nuevas=[k for k,s in h['senales'].items() if not s.get('avisado') and cuotas.hora(h['partidos'][s['id']]['inicio'])>ahora]
+    nuevas=[k for k,s in h['senales'].items() if s.get('r')==REGLA and not s.get('avisado') and cuotas.hora(h['partidos'][s['id']]['inicio'])>ahora]
     if not K or not e['moviles'] or not nuevas:print('avisos:',len(nuevas),'señales nuevas,',len(e['moviles']),'móviles');return
     titulo,texto=texto_aviso(nuevas,h);ok=False
     for x in e['moviles'].values():
@@ -157,4 +209,5 @@ def avisar():
         for k in nuevas:h['senales'][k]['avisado']=True
         escribir(HIST,h);print('avisado:',titulo,'|',texto)
 
-if __name__=='__main__':avisar() if sys.argv[1:]==['avisar'] else actualizar()
+def toca():print('si' if pendientes(leer(HIST,{'partidos':{},'senales':{}}),datetime.datetime.now(datetime.timezone.utc)) else 'no')
+if __name__=='__main__':{'avisar':avisar,'cierre':cierre,'toca':toca}.get(sys.argv[1] if len(sys.argv)>1 else '',actualizar)()

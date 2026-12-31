@@ -1,0 +1,34 @@
+name: Segunda lectura
+on:
+  schedule:
+    - cron: '11,41 9-20 * * *' # solo gasta créditos si algún partido con señal está a punto de empezar
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: cierre
+jobs:
+  cierre:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - id: mira
+        run: echo "toca=$(python3 valor.py toca)" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v6
+        if: steps.mira.outputs.toca == 'si'
+        with:
+          python-version: '3.12'
+          cache: pip
+      - if: steps.mira.outputs.toca == 'si'
+        run: pip install -r requirements.txt
+      - if: steps.mira.outputs.toca == 'si'
+        run: python valor.py cierre
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+      - if: steps.mira.outputs.toca == 'si'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add valor_historial.json
+          git diff --cached --quiet || (git commit -m "Segunda lectura de cuotas" && git pull --rebase origin main && git push)

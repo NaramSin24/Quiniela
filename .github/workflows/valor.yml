@@ -26,11 +26,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add valor.json valor_historial.json
-          git diff --cached --quiet || (git commit -m "Apuestas de valor" && git push)
+          git diff --cached --quiet || (git commit -m "Apuestas de valor" && git pull --rebase origin main && git push)
       - name: Avisar de las señales nuevas
         run: |
           python valor.py avisar
           git add valor_historial.json
-          git diff --cached --quiet || (git commit -m "Apunta los avisos de apuestas" && git push)
+          git diff --cached --quiet || (git commit -m "Apunta los avisos de apuestas" && git pull --rebase origin main && git push)
         env:
           AVISOS: ${{ secrets.AVISOS }}

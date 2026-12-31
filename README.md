@@ -89,11 +89,24 @@ Bajo cada signo, cuando se conocen los % de la gente, aparece la probabilidad de
 
 ## Apuestas de valor
 
-La pestaña «Apuestas» mira LaLiga, Premier, Bundesliga y Ligue 1. Toma como referencia Pinnacle sin su margen y da a cada resultado una **cuota mínima**, un 2 % por encima de la justa. Es señal cuando alguna casa la paga y el resultado tiene al menos un 25 % de probabilidad. La app no apuesta ni entra en ninguna casa: la mínima se compara a mano.
+La pestaña «Apuestas» mira LaLiga, Premier, Bundesliga y Ligue 1. La app no apuesta ni entra en ninguna casa: da a cada resultado una **cuota mínima** para compararla a mano.
 
-`valor.py` lee las cuotas una vez al día (acción **Apuestas de valor**), guarda cada señal en `valor_historial.json` y la compara con el resultado y con la última lectura anterior al partido. Gasta como mucho 8 créditos al día y deja 120 al mes para la quiniela. Necesita el secreto `ODDS_API_KEY`.
+**Reglas.** Hay dos referencias, las dos sin margen: Pinnacle y la media de las demás casas (al menos cuatro). La mínima está un 2 % por encima de la cuota justa de Pinnacle y un 1 % por encima de la de la media; vale la mayor. Es señal cuando alguna casa la paga y el resultado tiene al menos un 25 % de probabilidad. Una cuota vista hace más de 30 minutos no cuenta: Pinnacle cerró su API pública en 2025 y su precio puede llegar con retraso.
 
-`python estudio.py` repite la prueba histórica. En las tres variantes el margen de error es mayor que la ganancia: no está demostrado que se gane dinero.
+**Por qué dos referencias.** En la prueba histórica, las señales de Pinnacle que la media no confirmaba perdían dinero en las dos épocas (2012-19 y 2019-26).
+
+| `python estudio.py` | Apuestas | Rendimiento |
+|---|---|---|
+| La mejor de varias casas, 2012-19 | 2.656 | +8,3 % ± 4,5 |
+| La mejor de varias casas, 2019-26 | 1.407 | +3,5 % ± 6,7 |
+| Bet365 sola, 2019-26 | 16 | muy pocas |
+| Bwin sola, 2019-26 | 24 | muy pocas |
+
+Desde 2019 la ganancia no se distingue de la suerte: no está demostrado que hoy se gane dinero. Con una sola casa casi nunca hay apuesta.
+
+**Cómo se mide.** `valor.py` lee las cuotas una vez al día (acción **Apuestas de valor**) y guarda cada señal en `valor_historial.json`. En los 100 minutos anteriores a cada partido con señal, la acción **Segunda lectura** vuelve a leer las cuotas y se compara la mínima con la probabilidad de ese momento. Una señal sin segunda lectura no cuenta. El balance en dinero también se guarda, pero harían falta unas 16.000 apuestas para confirmar con él una ventaja del 2 %. Si cambian las reglas (`REGLA`), las señales anteriores dejan de contar en el resumen.
+
+Gasta como mucho 8 créditos al día más 1 o 2 por segunda lectura, y la lectura diaria deja 120 al mes para la quiniela. Necesita el secreto `ODDS_API_KEY`.
 
 ## Archivos
 
