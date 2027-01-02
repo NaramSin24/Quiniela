@@ -69,7 +69,7 @@ def analizar(evento,liga,ahora):
         out=[]
         for k,(p,q) in enumerate(zip(pin,med)):
             mn=minima(p,q);pagan=sorted(((pr[m][k],t) for c,(t,pr) in casas.items() if m in pr and not c.startswith(SIN) and pr[m][k]>=mn),reverse=True)
-            out.append({'p':round(p,4),'q':round(q,4),'min':mn,'pagan':len(pagan),**({'mejor':pagan[0][0],'casa':pagan[0][1]} if pagan else {}),'senal':bool(pagan) and p>=PMIN})
+            out.append({'p':round(p,4),'q':round(q,4),'min':mn,'pagan':len(pagan),**({'mejor':pagan[0][0],'casa':pagan[0][1],'casas':[[t,c] for c,t in pagan]} if pagan else {}),'senal':bool(pagan) and p>=PMIN})
         mer[m]=out
     if not mer:return None
     return {'id':evento['id'],'liga':liga,'l':evento['home_team'],'v':evento['away_team'],'inicio':evento['commence_time'],'m':mer}
@@ -191,7 +191,7 @@ def texto_aviso(nuevas,h):
     n=len(nuevas);l=[]
     for k in sorted(nuevas,key=lambda k:h['partidos'][h['senales'][k]['id']]['inicio'])[:3]:
         s=h['senales'][k];e=h['partidos'][s['id']]
-        l.append(f"{e['l']} - {e['v']}: {SIGNOS[s['m']][s['k']]} desde {s['min']:.2f}".replace('.',','))
+        l.append(f"{e['l']} - {e['v']}: {SIGNOS[s['m']][s['k']]} desde {s['min']:.2f}".replace('.',',')+f" ({s['casa']} {s['mejor']:.2f})".replace('.',','))
     return f"{n} apuesta{'s' if n>1 else ''} de valor nueva{'s' if n>1 else ''}",'. '.join(l)+(f' y {n-3} más.' if n>3 else '.')
 
 def avisar():

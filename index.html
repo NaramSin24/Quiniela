@@ -308,7 +308,7 @@ const save=()=>{J.b=$('bud').value;try{localStorage.setItem(K,JSON.stringify(J))
 document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(d.k){J.m[d.i][d.k][d.n]=t.value;J.m[d.i]['m'+d.k]=1;calc()}else if(t.id=='bud')calc();save()});
 document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;if(d.gol){const x=J.m[14],g=[...pleno()];g[d.gol]=+t.value;J.p15={k:x.h+'|'+x.a,g};save();resultado();return}if(!d.t)return;const x=J.m[d.i];x[d.t]=t.value;const c=D.cuotas[x.h+'|'+x.a];x.o=c?c.map(String):['','',''];x.l=['','',''];delete x.mo;delete x.ml;save();draw()});
 $('clr').onclick=()=>{J.m.forEach(x=>Object.assign(x,{h:'',a:'',o:['','',''],l:['','','']}));save();draw()};
-const VER='b71cb298314b',REPO='https://api.github.com/repos/NaramSin24/Quiniela/actions/',TK='quiniela_token';
+const VER='253cfa6afbb4',REPO='https://api.github.com/repos/NaramSin24/Quiniela/actions/',TK='quiniela_token';
 const tok=()=>{try{return localStorage.getItem(TK)||''}catch(e){return ''}},msg=t=>$('msg').textContent=t,wait=ms=>new Promise(r=>setTimeout(r,ms));
 let nueva='';
 async function check(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.json()).v;if(v&&v!==VER){nueva=v;$('new').hidden=false;return true}}catch(e){}return false}
@@ -401,7 +401,7 @@ $('avs').addEventListener('click',ev=>{const b=ev.target;if(b.dataset.av)AVS[b.d
  const casilla=(ref,min)=>`<div class="r"><input inputmode="decimal" data-v="${ref}" data-min="${min}" placeholder="Tu cuota" aria-label="Cuota que te paga tu casa"><button data-va="${ref}" disabled>Apuntar</button></div><div class="mu" data-vd="${ref}">Apuesta solo si te pagan <b>${dec(min)}</b> o más.</div>`;
  function tarjetas(){const l=senales();if(!l.length)return '<div class="c"><b>Hoy no hay ninguna señal</b><p class="mu">No es un fallo: si nada paga más de lo que vale, lo mejor es no apostar.</p></div>';
   return l.map(({x,m,k,s})=>`<div class="c"><small>${esc(x.liga)} · ${cuando(x.inicio)}</small><div><b>${esc(x.l)} - ${esc(x.v)}</b></div><div class="vs">${esc(signo(x,m,k))}</div>
-   <div class="mu">Probabilidad ${pc(s.p)} · mínima <b>${dec(s.min)}</b> · ${esc(s.casa)} paga ${dec(s.mejor)}${s.pagan>1?` (${s.pagan} casas la pagan)`:''}</div>${casilla(`${x.id}|${m}|${k}`,s.min)}</div>`).join('')}
+   <div class="mu">Probabilidad ${pc(s.p)} · mínima <b>${dec(s.min)}</b></div><div>La pagan:</div><ul>${(s.casas||[[s.casa,s.mejor]]).map(([c,v])=>`<li>${esc(c)}: <b>${dec(v)}</b></li>`).join('')}</ul>${!s.casas&&s.pagan>1?`<div class="mu">Y ${s.pagan-1} más; la lista completa sale en la próxima lectura.</div>`:''}${casilla(`${x.id}|${m}|${k}`,s.min)}</div>`).join('')}
  // hasta 3 señales de partidos distintos, las más probables
  function combi(){const usados=new Set(),l=senales().sort((a,b)=>b.s.p-a.s.p).filter(y=>!usados.has(y.x.id)&&usados.add(y.x.id)).slice(0,3);if(l.length<2)return '';
   const p=l.reduce((t,y)=>t*y.s.p,1),min=Math.ceil(100*l.reduce((t,y)=>t*y.s.min,1))/100;

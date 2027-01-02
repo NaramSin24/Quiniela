@@ -12,7 +12,7 @@
  const casilla=(ref,min)=>`<div class="r"><input inputmode="decimal" data-v="${ref}" data-min="${min}" placeholder="Tu cuota" aria-label="Cuota que te paga tu casa"><button data-va="${ref}" disabled>Apuntar</button></div><div class="mu" data-vd="${ref}">Apuesta solo si te pagan <b>${dec(min)}</b> o más.</div>`;
  function tarjetas(){const l=senales();if(!l.length)return '<div class="c"><b>Hoy no hay ninguna señal</b><p class="mu">No es un fallo: si nada paga más de lo que vale, lo mejor es no apostar.</p></div>';
   return l.map(({x,m,k,s})=>`<div class="c"><small>${esc(x.liga)} · ${cuando(x.inicio)}</small><div><b>${esc(x.l)} - ${esc(x.v)}</b></div><div class="vs">${esc(signo(x,m,k))}</div>
-   <div class="mu">Probabilidad ${pc(s.p)} · mínima <b>${dec(s.min)}</b> · ${esc(s.casa)} paga ${dec(s.mejor)}${s.pagan>1?` (${s.pagan} casas la pagan)`:''}</div>${casilla(`${x.id}|${m}|${k}`,s.min)}</div>`).join('')}
+   <div class="mu">Probabilidad ${pc(s.p)} · mínima <b>${dec(s.min)}</b></div><div>La pagan:</div><ul>${(s.casas||[[s.casa,s.mejor]]).map(([c,v])=>`<li>${esc(c)}: <b>${dec(v)}</b></li>`).join('')}</ul>${!s.casas&&s.pagan>1?`<div class="mu">Y ${s.pagan-1} más; la lista completa sale en la próxima lectura.</div>`:''}${casilla(`${x.id}|${m}|${k}`,s.min)}</div>`).join('')}
  // hasta 3 señales de partidos distintos, las más probables
  function combi(){const usados=new Set(),l=senales().sort((a,b)=>b.s.p-a.s.p).filter(y=>!usados.has(y.x.id)&&usados.add(y.x.id)).slice(0,3);if(l.length<2)return '';
   const p=l.reduce((t,y)=>t*y.s.p,1),min=Math.ceil(100*l.reduce((t,y)=>t*y.s.min,1))/100;
