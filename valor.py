@@ -7,7 +7,7 @@ la casa de cada uno. Las reglas salen de estudio.py.
     python valor.py          lee cuotas y resultados y escribe valor.json y valor_historial.json
     python valor.py cierre   segunda lectura de los partidos con señal que están a punto de empezar, para medir si era buena
     python valor.py toca     dice si hace falta esa segunda lectura (sin instalar nada ni gastar créditos)
-    python valor.py avisar   avisa al móvil de las señales nuevas (usa los mismos avisos que la quiniela)
+    python valor.py avisar   avisa al móvil de las señales nuevas y de la combinada del día (usa los mismos avisos que la quiniela)
 """
 import csv,datetime,io,json,math,os,sys,time
 import cuotas
@@ -141,6 +141,34 @@ def limpiar(h,ahora):
     for i,e in list(h['partidos'].items()):
         if i not in con and (ahora-cuotas.hora(e['inicio'])).days>90:del h['partidos'][i]
 
+def del_dia(partidos,ahora):
+    """Combinada del día: 3 partidos del primer día que tenga tres, con el resultado más probable de cada uno. Es por diversión, no es señal."""
+    from zoneinfo import ZoneInfo
+    dias={}
+    for x in partidos:
+        t=cuotas.hora(x['inicio'])
+        if t>ahora:dias.setdefault(t.astimezone(ZoneInfo('Europe/Madrid')).date(),[]).append(x)
+    de=next((l for _,l in sorted(dias.items()) if len(l)>=3),[x for _,l in sorted(dias.items()) for x in l])
+    mejor=[max(({'id':x['id'],'m':m,'k':k,'p':s['p'],'l':x['l'],'v':x['v'],'inicio':x['inicio']} for m,l in x['m'].items() for k,s in enumerate(l)),key=lambda s:s['p']) for x in de]
+    l=sorted(mejor,key=lambda s:-s['p'])[:3]
+    return l if len(l)==3 else []
+
+def texto_dia(l):
+    p=math.prod(s['p'] for s in l)
+    def cual(s):
+        partido=f"{s['l']} - {s['v']}"
+        if s['m']=='ou':return f"{partido}: {SIGNOS['ou'][s['k']].lower()} goles"
+        return f"empate en {partido}" if s['k']==1 else f"gana {s['l'] if s['k']==0 else s['v']}"
+    t=', '.join(cual(s) for s in l)
+    return 'Combinada DEL DÍA (por diversión)',f"{t[0].upper()+t[1:]}. Se acierta {round(100*p)} de cada 100."
+
+def de_senales(h,ahora):
+    """La mejor señal de cada partido que aún no ha empezado, hasta 3: de ellas salen el doble y el triple."""
+    una={}
+    for s in sorted(h['senales'].values(),key=lambda s:-s['p']):
+        if s.get('r')==REGLA and cuotas.hora(h['partidos'][s['id']]['inicio'])>ahora:una.setdefault(s['id'],s)
+    return list(una.values())[:3]
+
 def resumen(h):
     """Balance de las señales con las reglas actuales. 'clv' solo cuenta las que tienen segunda lectura; 'clv_error' es su margen al 95 %."""
     S=[s for s in h['senales'].values() if s.get('r')==REGLA];r={'senales':len(S),'resueltas':0,'aciertos':0,'balance':0.,'clv':None,'clv_error':None,'con_clv':0};clv=[]
@@ -176,7 +204,7 @@ def actualizar():
     else:
         partidos,quedan=leer_cuotas(ahora);out['creditos']=quedan
         if partidos is None:out.update(estado='sin_creditos',partidos=antes.get('partidos',[]),generado=antes.get('generado',out['generado']))
-        else:out['partidos']=partidos;anotar(h,partidos,ahora)
+        else:out['partidos']=partidos;anotar(h,partidos,ahora);out['dia']=del_dia(partidos,ahora)
     try:resolver(h,ahora)
     except Exception as e:print('::warning::No se han podido leer los resultados:',repr(e))
     limpiar(h,ahora)
@@ -195,19 +223,30 @@ def texto_aviso(nuevas,h):
     return f"{n} apuesta{'s' if n>1 else ''} de valor nueva{'s' if n>1 else ''}",'. '.join(l)+(f' y {n-3} más.' if n>3 else '.')
 
 def avisar():
+    """Dos avisos distintos: las señales nuevas (con su combinada) y, una vez al día, la combinada del día."""
     import avisos
     K=avisos.claves();e=avisos.leer();h=leer(HIST,{'partidos':{},'senales':{}});ahora=datetime.datetime.now(datetime.timezone.utc)
+    V=leer(SALIDA,{});hoy=ahora.date().isoformat()
     nuevas=[k for k,s in h['senales'].items() if s.get('r')==REGLA and not s.get('avisado') and cuotas.hora(h['partidos'][s['id']]['inicio'])>ahora]
-    if not K or not e['moviles'] or not nuevas:print('avisos:',len(nuevas),'señales nuevas,',len(e['moviles']),'móviles');return
-    titulo,texto=texto_aviso(nuevas,h);ok=False
-    for x in e['moviles'].values():
-        try:r=avisos.enviar(K[0],avisos.abrir(x,K[1]),titulo,texto,'apuestas',86400,avisos.WEB+'#apuestas')
-        except Exception as ex:r=type(ex).__name__
-        ok|=r=='ok'
-        if r!='ok':print('::warning::No ha salido un aviso:',r)
-    if ok:
-        for k in nuevas:h['senales'][k]['avisado']=True
-        escribir(HIST,h);print('avisado:',titulo,'|',texto)
+    dia=V.get('dia',[]) if V.get('generado','')[:10]==hoy and h.get('dia_avisado')!=hoy else []
+    dia=dia if all(cuotas.hora(s['inicio'])>ahora for s in dia) else []
+    if not K or not e['moviles'] or not (nuevas or dia):print('avisos:',len(nuevas),'señales nuevas,',len(e['moviles']),'móviles');return
+    def manda(titulo,texto,tema):
+        ok=False
+        for x in e['moviles'].values():
+            try:r=avisos.enviar(K[0],avisos.abrir(x,K[1]),titulo,texto,tema,86400,avisos.WEB+'#apuestas')
+            except Exception as ex:r=type(ex).__name__
+            ok|=r=='ok'
+            if r!='ok':print('::warning::No ha salido un aviso:',r)
+        if ok:print('avisado:',titulo,'|',texto)
+        return ok
+    if nuevas:
+        titulo,texto=texto_aviso(nuevas,h);l=de_senales(h,ahora)
+        if len(l)>1:texto+=f" Combinada de señales ({len(l)}), mínima total "+f"{math.ceil(100*math.prod(s['min'] for s in l)-1e-9)/100:.2f}".replace('.',',')+'.'
+        if manda('SEÑALES: '+titulo,texto,'apuestas'):
+            for k in nuevas:h['senales'][k]['avisado']=True
+            escribir(HIST,h)
+    if dia and manda(*texto_dia(dia),'combinada'):h['dia_avisado']=hoy;escribir(HIST,h)
 
 def toca():print('si' if pendientes(leer(HIST,{'partidos':{},'senales':{}}),datetime.datetime.now(datetime.timezone.utc)) else 'no')
 if __name__=='__main__':{'avisar':avisar,'cierre':cierre,'toca':toca}.get(sys.argv[1] if len(sys.argv)>1 else '',actualizar)()

@@ -9,15 +9,21 @@
  const partido=id=>V.partidos.find(x=>x.id==id);
  const senales=()=>V.partidos.filter(queda).flatMap(x=>Object.entries(x.m).flatMap(([m,l])=>l.map((s,k)=>({x,m,k,s})).filter(y=>y.s.senal)));
  // una casilla para la cuota que ve en su casa: dice si llega a la mínima y deja apuntarla
- const casilla=(ref,min)=>`<div class="r"><input inputmode="decimal" data-v="${ref}" data-min="${min}" placeholder="Tu cuota" aria-label="Cuota que te paga tu casa"><button data-va="${ref}" disabled>Apuntar</button></div><div class="mu" data-vd="${ref}">Apuesta solo si te pagan <b>${dec(min)}</b> o más.</div>`;
+ const casilla=(ref,min,tipo='',libre)=>`<div class="r"><input inputmode="decimal" data-v="${ref}" data-min="${min}" ${libre?'data-libre="1"':''} placeholder="Tu cuota" aria-label="Cuota que te paga tu casa"><button data-va="${ref}" data-tipo="${tipo}" disabled>Apuntar</button></div><div class="mu" data-vd="${ref}">${libre?'Escribe lo que te pagan para apuntarla.':`Apuesta solo si te pagan <b>${dec(min)}</b> o más.`}</div>`;
  function tarjetas(){const l=senales();if(!l.length)return '<div class="c"><b>Hoy no hay ninguna señal</b><p class="mu">No es un fallo: si nada paga más de lo que vale, lo mejor es no apostar.</p></div>';
   return l.map(({x,m,k,s})=>`<div class="c"><small>${esc(x.liga)} · ${cuando(x.inicio)}</small><div><b>${esc(x.l)} - ${esc(x.v)}</b></div><div class="vs">${esc(signo(x,m,k))}</div>
    <div class="mu">Probabilidad ${pc(s.p)} · mínima <b>${dec(s.min)}</b></div><div>La pagan:</div><ul>${(s.casas||[[s.casa,s.mejor]]).map(([c,v])=>`<li>${esc(c)}: <b>${dec(v)}</b></li>`).join('')}</ul>${!s.casas&&s.pagan>1?`<div class="mu">Y ${s.pagan-1} más; la lista completa sale en la próxima lectura.</div>`:''}${casilla(`${x.id}|${m}|${k}`,s.min)}</div>`).join('')}
- // hasta 3 señales de partidos distintos, las más probables
- function combi(){const usados=new Set(),l=senales().sort((a,b)=>b.s.p-a.s.p).filter(y=>!usados.has(y.x.id)&&usados.add(y.x.id)).slice(0,3);if(l.length<2)return '';
-  const p=l.reduce((t,y)=>t*y.s.p,1),min=Math.ceil(100*l.reduce((t,y)=>t*y.s.min,1))/100;
-  return `<div class="c"><b>Combinada de ${l.length}</b><ul>${l.map(y=>`<li>${esc(y.x.l)} - ${esc(y.x.v)}: ${esc(signo(y.x,y.m,y.k))} (mín. ${dec(y.s.min)})</li>`).join('')}</ul>
-   <p class="mu">Se acierta unas ${Math.round(100*p)} de cada 100 veces. Juégala solo si <b>cada</b> selección llega a su mínima. Es solo por diversión: no mejora las cuentas y se pierde casi siempre.</p>${casilla(l.map(y=>`${y.x.id}|${y.m}|${y.k}`).join('+'),min)}</div>`}
+ // combinadas: las de señales (doble y triple, partidos distintos) y la del día, marcadas aparte
+ const ref=l=>l.map(y=>`${y.x.id}|${y.m}|${y.k}`).join('+'),eti=(t,dia)=>`<div class="eti"><span${dia?' class="dia"':''}>${t}</span></div>`,filas=(l,f)=>`<ul>${l.map(y=>`<li>${esc(y.x.l)} - ${esc(y.x.v)}: <b>${esc(signo(y.x,y.m,y.k))}</b> <span class="mu">${f(y)}</span></li>`).join('')}</ul>`;
+ function deSenales(){const usados=new Set(),l=senales().sort((a,b)=>b.s.p-a.s.p).filter(y=>!usados.has(y.x.id)&&usados.add(y.x.id)).slice(0,3);
+  if(l.length<2)return `<div class="c">${eti('DE SEÑALES')}<p class="mu">Ahora no hay: hacen falta señales en dos partidos distintos.</p></div>`;
+  return l.slice(1).map((_,n)=>{const c=l.slice(0,n+2),p=c.reduce((t,y)=>t*y.s.p,1),min=Math.ceil(100*c.reduce((t,y)=>t*y.s.min,1)-1e-7)/100;
+   return `<div class="c">${eti('DE SEÑALES')}<b>${n?'Triple':'Doble'}</b>${filas(c,y=>`(mín. ${dec(y.s.min)})`)}<p class="mu">Se acierta unas ${Math.round(100*p)} de cada 100 veces. Juégala solo si <b>cada</b> selección llega a su mínima en la misma casa.</p>${casilla(ref(c),min,'Señales')}</div>`}).join('')}
+ function delDia(){const l=(V.dia||[]).map(d=>({x:partido(d.id),m:d.m,k:d.k,p:d.p})).filter(y=>y.x);
+  const vale=l.length==3&&l.every(y=>queda(y.x));if(!vale)return `<div class="c">${eti('DEL DÍA · POR DIVERSIÓN',1)}<p class="mu">La siguiente sale con la próxima lectura de cuotas, hacia las 15:00.</p></div>`;
+  const p=l.reduce((t,y)=>t*y.p,1);
+  return `<div class="c">${eti('DEL DÍA · POR DIVERSIÓN',1)}<b>Triple con lo más probable</b>${filas(l,y=>`${pc(y.p)} · ${cuando(y.x.inicio)}`)}<p class="mu">Se acierta unas ${Math.round(100*p)} de cada 100 veces. <b>No es una señal:</b> lo normal a la larga es perder. Para pagar justo tendría que dar ${dec(1/p)}; tu casa suele dar menos.</p>${casilla(ref(l),1.01,'Del día',true)}</div>`}
+ const combi=()=>'<h2>Combinadas</h2>'+deSenales()+delDia();
  function comprobador(){const l=V.partidos.filter(queda);if(!l.length)return '';
   return `<div class="c"><b>Comprueba la cuota de tu casa</b><p class="mu">Elige el partido y escribe lo que te pagan. Hay ${l.length} de los próximos días.</p><select id="vsel" aria-label="Partido"><option value="">Elige un partido…</option>${[...new Set(l.map(x=>x.liga))].map(g=>`<optgroup label="${esc(g)}">${l.filter(x=>x.liga==g).map(x=>`<option value="${esc(x.id)}" ${x.id==elegido?'selected':''}>${esc(x.l)} - ${esc(x.v)}</option>`).join('')}</optgroup>`).join('')}</select><div id="vpar"></div></div>`}
  function ver(id){elegido=id;const x=partido(id);$('vpar').innerHTML=x?`<p class="mu">${cuando(x.inicio)}</p>`+Object.entries(x.m).flatMap(([m,l])=>l.map((s,k)=>`<div class="vf"><b>${esc(signo(x,m,k))}</b> <span class="mu">${pc(s.p)}${s.p<.25?' · poco probable':''}</span>${casilla(`${x.id}|${m}|${k}`,s.min)}</div>`)).join(''):''}
@@ -27,7 +33,7 @@
   const linea=l=>l.length?`${l.filter(y=>y.g).length} acertadas de ${l.length} · <b>${sg(saldo(l))} €</b>`:'todavía sin resultados';
   return `<details class="c inf" ${R.log.length?'open':''}><summary>Mi registro <span>${R.log.length} apuntada${R.log.length==1?'':'s'}</span></summary><div><p>Sin dinero: ${linea(sin)}<br>Con dinero: ${linea(real)}</p>
    <div class="r"><span class="l">Importe</span><input id="vimp" inputmode="decimal" value="${String(R.imp).replace('.',',')}"><button id="vreal" aria-pressed="${!!R.real}">${R.real?'Con dinero':'Sin dinero'}</button></div>
-   ${L.slice().reverse().map(({a,i,g})=>`<div class="vf"><b>${g===null?'⏳':g?'✅':'❌'}</b> ${a.legs.map(t=>esc(t.txt)).join(' + ')}<br><span class="mu">cuota ${dec(a.o)} · ${dec(a.imp)} €${a.real?'':' (sin dinero)'}</span> <button data-vb="${i}">Borrar</button></div>`).join('')}
+   ${L.slice().reverse().map(({a,i,g})=>`<div class="vf"><b>${g===null?'⏳':g?'✅':'❌'}</b> ${a.tipo?`<b>${a.tipo=='Del día'?'Del día':'Combinada de señales'}:</b> `:''}${a.legs.map(t=>esc(t.txt)).join(' + ')}<br><span class="mu">cuota ${dec(a.o)} · ${dec(a.imp)} €${a.real?'':' (sin dinero)'}</span> <button data-vb="${i}">Borrar</button></div>`).join('')}
    <p class="mu">Se guarda solo en este móvil. Los resultados llegan uno o dos días después del partido.</p></div></details>`}
  function marcha(){const r=V.resumen,n=r.con_clv||0,c=100*(r.clv||0),e=r.clv_error==null?null:100*r.clv_error;
   const veredicto=n<30?`Es pronto: van ${n} señales medidas y hacen falta al menos 30 para empezar a decir algo, mejor 100.`:c-e>0?'Buena señal: el mercado suele acabar dando la razón a la app. No garantiza ganar.':c+e<0?'Mala señal: el mercado suele moverse en contra. Mejor no jugarlas con dinero.':'Todavía no se distingue de la suerte.';
@@ -49,12 +55,12 @@
  const numero=v=>/^\d+([.,]\d+)?$/.test(v.trim())?num(v):NaN;
  $('valor').addEventListener('input',ev=>{const t=ev.target,d=t.dataset;if(t.id=='vimp'){const v=numero(t.value);if(v>0){R.imp=v;guarda()}return}if(!d.v)return;
   const o=numero(t.value),min=+d.min,ok=o>=min&&o<1000,caja=t.closest('.r').parentNode,di=caja.querySelector(`[data-vd="${d.v}"]`);caja.querySelector(`[data-va="${d.v}"]`).disabled=!ok;
-  di.innerHTML=!(o>1)?`Apuesta solo si te pagan <b>${dec(min)}</b> o más.`:ok?`<b class="al">Llega.</b> Pagan ${dec(o)} y la mínima es ${dec(min)}.`:`<b class="ba">No llega.</b> La mínima es ${dec(min)}: mejor no.`});
+  if(d.libre)return;di.innerHTML=!(o>1)?`Apuesta solo si te pagan <b>${dec(min)}</b> o más.`:ok?`<b class="al">Llega.</b> Pagan ${dec(o)} y la mínima es ${dec(min)}.`:`<b class="ba">No llega.</b> La mínima es ${dec(min)}: mejor no.`});
  $('valor').addEventListener('change',ev=>{if(ev.target.id=='vsel')ver(ev.target.value)});
  $('valor').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.va){const i=b.parentNode.querySelector('input'),o=numero(i.value);if(!(o>=+i.dataset.min))return;
+  if(d.va){const tipo=d.tipo,i=b.parentNode.querySelector('input'),o=numero(i.value);if(!(o>=+i.dataset.min))return;
    const legs=d.va.split('+').map(r=>{const[id,m,k]=r.split('|'),x=partido(id);return{id,m,k:+k,txt:`${x.l} - ${x.v}: ${signo(x,m,+k)}`,inicio:x.inicio}});
-   if(!legs.every(queda)){msg('Ese partido ya ha empezado.');return}R.log.push({legs,o,imp:R.imp,real:!!R.real,t:Date.now()});guarda();pinta();msg('Apuntada en tu registro.')}
+   if(!legs.every(queda)){msg('Ese partido ya ha empezado.');return}R.log.push({legs,tipo,o,imp:R.imp,real:!!R.real,t:Date.now()});guarda();pinta();msg('Apuntada en tu registro.')}
   else if(b.id=='vreal'){R.real=!R.real;guarda();pinta()}
   else if(d.vb){if(b.textContent!='¿Seguro?'){b.textContent='¿Seguro?';return}R.log.splice(+d.vb,1);guarda();pinta()}});
  addEventListener('hashchange',()=>pestana(location.hash=='#apuestas'));

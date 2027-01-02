@@ -106,6 +106,8 @@ Desde 2019 la ganancia no se distingue de la suerte: no está demostrado que hoy
 
 **Cómo se mide.** `valor.py` lee las cuotas una vez al día (acción **Apuestas de valor**) y guarda cada señal en `valor_historial.json`. En los 100 minutos anteriores a cada partido con señal, la acción **Segunda lectura** vuelve a leer las cuotas y se compara la mínima con la probabilidad de ese momento. Una señal sin segunda lectura no cuenta. El balance en dinero también se guarda, pero harían falta unas 16.000 apuestas para confirmar con él una ventaja del 2 %. Si cambian las reglas (`REGLA`), las señales anteriores dejan de contar en el resumen.
 
+**Combinadas.** «De señales»: el doble y el triple con las señales más probables de partidos distintos; solo salen si hay al menos dos. «Del día»: tres partidos del primer día que tenga tres, con el resultado más probable de cada uno; es por diversión, no es señal y a la larga pierde. La diaria avisa de las señales nuevas y, aparte, de la combinada del día.
+
 Gasta como mucho 8 créditos al día más 1 o 2 por segunda lectura, y la lectura diaria deja 120 al mes para la quiniela. Necesita el secreto `ODDS_API_KEY`.
 
 ## Archivos
